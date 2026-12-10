@@ -25,7 +25,7 @@ export function ThemeToggle() {
   const next = themes[(themes.indexOf(current) + 1) % themes.length];
 
   return (
-    <Tooltip>
+    <Tooltip delay={0}>
       <Tooltip.Trigger>
         <Button
           isIconOnly

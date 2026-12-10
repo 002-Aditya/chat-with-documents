@@ -47,7 +47,7 @@ export function ChatComposer({
         />
       </InputGroup>
       {isLoading ? (
-        <Tooltip>
+        <Tooltip delay={0}>
           <Tooltip.Trigger>
             <Button
               isIconOnly
@@ -61,7 +61,7 @@ export function ChatComposer({
           <Tooltip.Content>Stop generating</Tooltip.Content>
         </Tooltip>
       ) : (
-        <Tooltip>
+        <Tooltip delay={0}>
           <Tooltip.Trigger>
             <Button
               isIconOnly

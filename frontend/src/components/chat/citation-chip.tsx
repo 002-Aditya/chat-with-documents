@@ -24,7 +24,7 @@ export function CitationChip({ citation, onClick }: Props) {
   }
 
   return (
-    <Tooltip>
+    <Tooltip delay={0}>
       <Tooltip.Trigger>
         <Chip
           size="sm"
