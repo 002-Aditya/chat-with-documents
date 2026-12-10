@@ -2,7 +2,7 @@
 
 import { useTheme } from "next-themes";
 import { useState, useEffect } from "react";
-import { Button } from "@heroui/react";
+import { Button, Tooltip } from "@heroui/react";
 import { Sun, Moon, Monitor } from "lucide-react";
 
 const themes = [
@@ -25,14 +25,19 @@ export function ThemeToggle() {
   const next = themes[(themes.indexOf(current) + 1) % themes.length];
 
   return (
-    <Button
-      isIconOnly
-      variant="ghost"
-      size="sm"
-      onPress={() => setTheme(next.key)}
-      aria-label={`Switch to ${next.label} theme`}
-    >
-      <current.icon size={18} />
-    </Button>
+    <Tooltip>
+      <Tooltip.Trigger>
+        <Button
+          isIconOnly
+          variant="ghost"
+          size="sm"
+          onPress={() => setTheme(next.key)}
+          aria-label={`Switch to ${next.label} theme`}
+        >
+          <current.icon size={18} />
+        </Button>
+      </Tooltip.Trigger>
+      <Tooltip.Content>Switch to {next.label} theme</Tooltip.Content>
+    </Tooltip>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip } from "@heroui/react";
+import { Chip, Tooltip } from "@heroui/react";
 import type { Citation } from "@/types";
 
 interface Props {
@@ -24,16 +24,23 @@ export function CitationChip({ citation, onClick }: Props) {
   }
 
   return (
-    <Chip
-      size="sm"
-      variant="soft"
-      color="accent"
-      className="cursor-pointer transition-opacity hover:opacity-80"
-      onClick={() => onClick(citation)}
-      role="button"
-      aria-label={`Citation ${citation.id}: ${citation.documentName}, page ${citation.page}`}
-    >
-      [{citation.id}]
-    </Chip>
+    <Tooltip>
+      <Tooltip.Trigger>
+        <Chip
+          size="sm"
+          variant="soft"
+          color="accent"
+          className="cursor-pointer transition-opacity hover:opacity-80"
+          onClick={() => onClick(citation)}
+          role="button"
+          aria-label={`Citation ${citation.id}: ${citation.documentName}, page ${citation.page}`}
+        >
+          [{citation.id}]
+        </Chip>
+      </Tooltip.Trigger>
+      <Tooltip.Content>
+        {citation.documentName}, p.{citation.page}
+      </Tooltip.Content>
+    </Tooltip>
   );
 }

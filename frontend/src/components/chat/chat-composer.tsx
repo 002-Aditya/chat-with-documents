@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent } from "react";
-import { Button, InputGroup } from "@heroui/react";
+import { Button, InputGroup, Tooltip } from "@heroui/react";
 import { Send, Square } from "lucide-react";
 
 interface Props {
@@ -47,24 +47,34 @@ export function ChatComposer({
         />
       </InputGroup>
       {isLoading ? (
-        <Button
-          isIconOnly
-          variant="danger"
-          onPress={onStop}
-          aria-label="Stop generating"
-        >
-          <Square size={16} />
-        </Button>
+        <Tooltip>
+          <Tooltip.Trigger>
+            <Button
+              isIconOnly
+              variant="danger"
+              onPress={onStop}
+              aria-label="Stop generating"
+            >
+              <Square size={16} />
+            </Button>
+          </Tooltip.Trigger>
+          <Tooltip.Content>Stop generating</Tooltip.Content>
+        </Tooltip>
       ) : (
-        <Button
-          isIconOnly
-          variant="primary"
-          type="submit"
-          isDisabled={!value.trim() || disabled}
-          aria-label="Send message"
-        >
-          <Send size={16} />
-        </Button>
+        <Tooltip>
+          <Tooltip.Trigger>
+            <Button
+              isIconOnly
+              variant="primary"
+              type="submit"
+              isDisabled={!value.trim() || disabled}
+              aria-label="Send message"
+            >
+              <Send size={16} />
+            </Button>
+          </Tooltip.Trigger>
+          <Tooltip.Content>Send message</Tooltip.Content>
+        </Tooltip>
       )}
     </form>
   );
