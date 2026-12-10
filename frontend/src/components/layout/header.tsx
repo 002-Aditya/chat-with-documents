@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Dropdown, Avatar } from "@heroui/react";
+import { Dropdown, Avatar, Tooltip } from "@heroui/react";
 import { FileText, MessageSquare, Settings, LogOut } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
