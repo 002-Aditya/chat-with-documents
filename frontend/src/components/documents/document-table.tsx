@@ -124,15 +124,10 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                 </Table.Cell>
                 <Table.Cell>
                   <Dropdown>
-                    <Dropdown.Trigger>
-                      <Button
-                        isIconOnly
-                        size="sm"
-                        variant="ghost"
-                        aria-label="Document actions"
-                      >
+                    <Dropdown.Trigger aria-label="Document actions">
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-[var(--app-surface)]">
                         <MoreVertical size={16} />
-                      </Button>
+                      </span>
                     </Dropdown.Trigger>
                     <Dropdown.Popover>
                       <Dropdown.Menu
