@@ -1,0 +1,131 @@
+/*
+ * Single theme file — ALL colours, typography and styling tokens.
+ * Imported once in the root layout. Referenced by tailwind.config.ts via CSS variables.
+ * No hex codes, font names or colour values anywhere else in the codebase.
+ */
+
+/* ── Fonts ─────────────────────────────────────────────────────── */
+:root {
+  --font-primary: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ── Light theme (default) ─────────────────────────────────────── */
+:root,
+.light,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Semantic tokens */
+  --app-background: oklch(0.9596 0.0117 258.99);     /* #F0F3FA */
+  --app-foreground: oklch(0.3764 0.0477 255.19);      /* #395886 */
+  --app-surface: oklch(0.8882 0.0295 253.32);         /* #D5DEEF */
+  --app-border: oklch(0.8116 0.0536 252.95);          /* #B1C9EF */
+  --app-muted: oklch(0.7349 0.0637 249.08);           /* #8AAEE0 */
+  --app-primary: oklch(0.3764 0.0477 255.19);         /* #395886 */
+  --app-primary-foreground: oklch(0.9596 0.0117 258.99); /* #F0F3FA */
+  --app-secondary: oklch(0.4998 0.07 253.37);         /* #638ECB */
+
+  /* Status */
+  --app-success: oklch(0.5308 0.1322 152.47);         /* #1B8A4F */
+  --app-success-foreground: oklch(0.9702 0 0);        /* white */
+  --app-warning: oklch(0.6705 0.1455 60.29);          /* #B07D1A */
+  --app-warning-foreground: oklch(0.15 0.01 60);      /* dark brown */
+  --app-danger: oklch(0.5505 0.1879 25.72);           /* #C03030 */
+  --app-danger-foreground: oklch(0.9702 0 0);         /* white */
+
+  /* HeroUI overrides */
+  --background: var(--app-background);
+  --foreground: var(--app-foreground);
+  --surface: var(--app-surface);
+  --surface-foreground: var(--app-foreground);
+  --overlay: oklch(0.98 0.005 258);
+  --overlay-foreground: var(--app-foreground);
+  --muted: var(--app-secondary);
+  --default: var(--app-surface);
+  --default-foreground: var(--app-foreground);
+  --accent: var(--app-primary);
+  --accent-foreground: var(--app-primary-foreground);
+  --success: var(--app-success);
+  --success-foreground: var(--app-success-foreground);
+  --warning: var(--app-warning);
+  --warning-foreground: var(--app-warning-foreground);
+  --danger: var(--app-danger);
+  --danger-foreground: var(--app-danger-foreground);
+  --border: var(--app-border);
+  --separator: var(--app-border);
+  --focus: var(--app-primary);
+  --field-background: oklch(0.98 0.005 258);
+  --field-foreground: var(--app-foreground);
+  --field-placeholder: var(--app-muted);
+  --field-border: var(--app-border);
+}
+
+/* ── Dark theme ────────────────────────────────────────────────── */
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Semantic tokens */
+  --app-background: oklch(0.0847 0.0019 0);           /* #030303 */
+  --app-foreground: oklch(0.8471 0 0);                 /* #d1d1d1 */
+  --app-surface: oklch(0.1352 0.0007 0);               /* #141414 */
+  --app-border: oklch(0.2278 0.0007 0);                /* #2b2b2b */
+  --app-muted: oklch(0.3273 0 0);                      /* #434343 */
+  --app-primary: oklch(0.8471 0 0);                    /* #d1d1d1 */
+  --app-primary-foreground: oklch(0.0847 0.0019 0);    /* #030303 */
+  --app-secondary: oklch(0.5636 0 0);                  /* #828383 */
+
+  /* Status */
+  --app-success: oklch(0.6539 0.1552 153.07);         /* #2FB06A */
+  --app-success-foreground: oklch(0.1 0.02 153);      /* dark green */
+  --app-warning: oklch(0.7503 0.1375 68.56);          /* #D4A42E */
+  --app-warning-foreground: oklch(0.15 0.02 68);      /* dark yellow */
+  --app-danger: oklch(0.5979 0.2049 24.42);           /* #D84040 */
+  --app-danger-foreground: oklch(0.95 0 0);           /* white */
+
+  /* HeroUI overrides */
+  --background: var(--app-background);
+  --foreground: var(--app-foreground);
+  --surface: var(--app-surface);
+  --surface-foreground: var(--app-foreground);
+  --overlay: oklch(0.17 0.001 0);
+  --overlay-foreground: var(--app-foreground);
+  --muted: var(--app-secondary);
+  --default: var(--app-border);
+  --default-foreground: var(--app-foreground);
+  --accent: var(--app-primary);
+  --accent-foreground: var(--app-primary-foreground);
+  --success: var(--app-success);
+  --success-foreground: var(--app-success-foreground);
+  --warning: var(--app-warning);
+  --warning-foreground: var(--app-warning-foreground);
+  --danger: var(--app-danger);
+  --danger-foreground: var(--app-danger-foreground);
+  --border: var(--app-border);
+  --separator: var(--app-border);
+  --focus: var(--app-primary);
+  --field-background: var(--app-surface);
+  --field-foreground: var(--app-foreground);
+  --field-placeholder: var(--app-secondary);
+  --field-border: var(--app-border);
+}
+
+/* ── Typography ────────────────────────────────────────────────── */
+body {
+  font-family: var(--font-primary);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+}
+
+/* ── Reduced motion ────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
