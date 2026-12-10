@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import type { User } from "@/types";
 import { getStoredAuth, clearAuth } from "@/lib/api/auth";
 
-function getInitialUser(): User | null {
-  if (typeof window === "undefined") return null;
-  return getStoredAuth()?.user ?? null;
-}
-
 export function useAuth() {
-  const [user, setUser] = useState<User | null>(getInitialUser);
-  const [loading] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const stored = getStoredAuth();
+    setUser(stored?.user ?? null);
+    setLoading(false);
+  }, []);
 
   const refreshUser = useCallback(() => {
     const stored = getStoredAuth();
