@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Button, Dropdown, Avatar } from "@heroui/react";
+import { Dropdown, Avatar } from "@heroui/react";
 import { FileText, MessageSquare, Settings, LogOut } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
@@ -56,12 +56,10 @@ export function Header() {
 
           {isAuthenticated && user && (
             <Dropdown>
-              <Dropdown.Trigger>
-                <Button isIconOnly variant="ghost" size="sm" aria-label="User menu">
-                  <Avatar size="sm" className="h-7 w-7">
-                    <Avatar.Fallback>{user.name.charAt(0)}</Avatar.Fallback>
-                  </Avatar>
-                </Button>
+              <Dropdown.Trigger aria-label="User menu">
+                <Avatar size="sm" className="h-7 w-7 cursor-pointer">
+                  <Avatar.Fallback>{user.name.charAt(0)}</Avatar.Fallback>
+                </Avatar>
               </Dropdown.Trigger>
               <Dropdown.Popover>
                 <Dropdown.Menu
