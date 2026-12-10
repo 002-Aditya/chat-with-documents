@@ -63,31 +63,33 @@ export function Header() {
                   </Avatar>
                 </Button>
               </Dropdown.Trigger>
-              <Dropdown.Menu
-                aria-label="User actions"
-                onAction={(key) => {
-                  if (key === "settings") router.push("/settings");
-                  if (key === "logout") {
-                    signOut();
-                    router.push("/login");
-                  }
-                }}
-              >
-                <Dropdown.Section>
-                  <Dropdown.Item key="settings" textValue="Settings">
-                    <div className="flex items-center gap-2">
-                      <Settings size={16} />
-                      Settings
-                    </div>
-                  </Dropdown.Item>
-                  <Dropdown.Item key="logout" textValue="Log out">
-                    <div className="flex items-center gap-2 text-[var(--app-danger)]">
-                      <LogOut size={16} />
-                      Log out
-                    </div>
-                  </Dropdown.Item>
-                </Dropdown.Section>
-              </Dropdown.Menu>
+              <Dropdown.Popover>
+                <Dropdown.Menu
+                  aria-label="User actions"
+                  onAction={(key) => {
+                    if (key === "settings") router.push("/settings");
+                    if (key === "logout") {
+                      signOut();
+                      router.push("/login");
+                    }
+                  }}
+                >
+                  <Dropdown.Section>
+                    <Dropdown.Item key="settings" textValue="Settings">
+                      <div className="flex items-center gap-2">
+                        <Settings size={16} />
+                        Settings
+                      </div>
+                    </Dropdown.Item>
+                    <Dropdown.Item key="logout" textValue="Log out">
+                      <div className="flex items-center gap-2 text-[var(--app-danger)]">
+                        <LogOut size={16} />
+                        Log out
+                      </div>
+                    </Dropdown.Item>
+                  </Dropdown.Section>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
             </Dropdown>
           )}
         </div>
