@@ -140,19 +140,19 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                             }
                           }}
                         >
-                          <Dropdown.Item key="open" textValue="Open" href={`/documents/${doc.id}`}>
+                          <Dropdown.Item id="open" textValue="Open" href={`/documents/${doc.id}`}>
                             <div className="flex items-center gap-2">
                               <Eye size={16} />
                               Open
                             </div>
                           </Dropdown.Item>
-                          <Dropdown.Item key="upload" textValue="Upload new version">
+                          <Dropdown.Item id="upload" textValue="Upload new version">
                             <div className="flex items-center gap-2">
                               <Upload size={16} />
                               Upload new version
                             </div>
                           </Dropdown.Item>
-                          <Dropdown.Item key="delete" textValue="Delete">
+                          <Dropdown.Item id="delete" textValue="Delete">
                             <div className="flex items-center gap-2 text-[var(--app-danger)]">
                               <Trash2 size={16} />
                               Delete

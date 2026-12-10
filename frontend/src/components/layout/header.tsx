@@ -73,13 +73,13 @@ export function Header() {
                   }}
                 >
                   <Dropdown.Section>
-                    <Dropdown.Item key="settings" textValue="Settings">
+                    <Dropdown.Item id="settings" textValue="Settings">
                       <div className="flex items-center gap-2">
                         <Settings size={16} />
                         Settings
                       </div>
                     </Dropdown.Item>
-                    <Dropdown.Item key="logout" textValue="Log out">
+                    <Dropdown.Item id="logout" textValue="Log out">
                       <div className="flex items-center gap-2 text-[var(--app-danger)]">
                         <LogOut size={16} />
                         Log out
