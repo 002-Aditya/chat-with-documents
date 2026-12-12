@@ -10,6 +10,9 @@ const mockSetMessages = vi.fn();
 const mockClearError = vi.fn();
 const mockRegenerate = vi.fn();
 const mockGetConversationHistory = vi.fn();
+const mockUploadDocument = vi.fn();
+const mockToastSuccess = vi.fn();
+const mockToastError = vi.fn();
 
 let mockChatState: {
   messages: Array<{ id: string; role: string; parts: Array<{ type: string; text?: string }> }>;
@@ -42,21 +45,29 @@ vi.mock("ai", () => ({
   DefaultChatTransport: vi.fn(),
 }));
 
-vi.mock("@/lib/api", () => ({
-  getConversationHistory: (...args: unknown[]) => mockGetConversationHistory(...args),
-  getChatStreamUrl: () => "/api/chat/message",
-  authorizedFetch: vi.fn(),
-  getCategories: vi.fn().mockResolvedValue([]),
-  getDocuments: vi.fn().mockResolvedValue([]),
-  ApiError: class ApiError extends Error {
-    constructor(
-      message: string,
-      public code: string | undefined,
-      public status: number
-    ) {
-      super(message);
-    }
-  },
+vi.mock("@/lib/api", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api")>("@/lib/api");
+  return {
+    getConversationHistory: (...args: unknown[]) => mockGetConversationHistory(...args),
+    getChatStreamUrl: () => "/api/chat/message",
+    authorizedFetch: vi.fn(),
+    getCategories: vi.fn().mockResolvedValue([]),
+    getDocuments: vi.fn().mockResolvedValue([]),
+    uploadDocument: (...args: unknown[]) => mockUploadDocument(...args),
+    MAX_FILE_SIZE: actual.MAX_FILE_SIZE,
+    ALLOWED_EXTENSIONS: actual.ALLOWED_EXTENSIONS,
+    validateUploadFile: actual.validateUploadFile,
+    ApiError: actual.ApiError,
+  };
+});
+
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({
+    success: mockToastSuccess,
+    error: mockToastError,
+    warning: vi.fn(),
+    info: vi.fn(),
+  }),
 }));
 
 function renderDetail() {
@@ -181,5 +192,31 @@ describe("ChatDetailContent", () => {
 
     expect(mockClearError).toHaveBeenCalled();
     expect(mockRegenerate).toHaveBeenCalledWith({ messageId: "a1" });
+  });
+
+  it("uploads a valid document from the chat composer and rejects files over 10MB", async () => {
+    mockUploadDocument.mockResolvedValue({ documentId: "doc-1", title: "guide" });
+    renderDetail();
+
+    const fileInput = await screen.findByLabelText("Upload files");
+    const validFile = new File(["hello"], "guide.pdf", { type: "application/pdf" });
+    fireEvent.change(fileInput, { target: { files: [validFile] } });
+
+    await waitFor(() => {
+      expect(mockUploadDocument).toHaveBeenCalledWith(
+        validFile,
+        expect.any(Function),
+        undefined
+      );
+      expect(mockToastSuccess).toHaveBeenCalledWith('Uploaded "guide.pdf"');
+    });
+
+    const oversizedFile = new File(["big"], "big.pdf", { type: "application/pdf" });
+    Object.defineProperty(oversizedFile, "size", { value: 10 * 1024 * 1024 + 1 });
+    fireEvent.change(fileInput, { target: { files: [oversizedFile] } });
+
+    expect(mockToastError).toHaveBeenCalledWith(
+      expect.stringContaining("10 MB")
+    );
   });
 });

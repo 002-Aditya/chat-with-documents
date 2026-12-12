@@ -103,6 +103,7 @@ export function NewChatContent() {
         onSubmit={handleSubmit}
         onStop={() => {}}
         isLoading={creating}
+        selectedCategory={selectedCategory}
       />
     </div>
   );

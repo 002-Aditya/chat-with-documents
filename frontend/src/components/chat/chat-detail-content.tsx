@@ -287,6 +287,7 @@ export function ChatDetailContent() {
         onSubmit={handleSubmit}
         onStop={stop}
         isLoading={isBusy}
+        selectedCategory={selectedCategory}
       />
     </div>
   );
