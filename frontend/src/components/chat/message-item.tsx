@@ -17,9 +17,25 @@ const ERROR_MESSAGE_SNIPPETS = [
   "i couldn't generate a response",
 ];
 
+const REFUSAL_MESSAGE_SNIPPETS = [
+  "i don't have enough information",
+  "i cannot find",
+  "not enough context",
+  "no relevant information",
+  "no relevant document content found",
+  "i couldn't find",
+  "the provided documents don't contain",
+  "the documents don't mention",
+];
+
 function isErrorResponse(content: string): boolean {
   const lower = content.toLowerCase();
   return ERROR_MESSAGE_SNIPPETS.some((snippet) => lower.includes(snippet));
+}
+
+export function isRefusalResponse(content: string): boolean {
+  const lower = content.toLowerCase();
+  return REFUSAL_MESSAGE_SNIPPETS.some((snippet) => lower.includes(snippet));
 }
 
 function getInitials(name?: string): string {
@@ -190,13 +206,17 @@ export function MessageItem({ message, onRetry, retryDisabled = false }: Props) 
 
           {renderContent(message.content, false)}
 
-          {isError && onRetry && (
+          {(isError || isRefusal) && onRetry && (
             <div className="mt-3 flex justify-end">
               <button
                 type="button"
                 disabled={retryDisabled}
                 onClick={onRetry}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--app-danger)]/40 px-3 py-1 text-xs font-medium text-[var(--app-danger)] transition-colors hover:bg-[var(--app-danger)]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  isError
+                    ? "border-[var(--app-danger)]/40 text-[var(--app-danger)] hover:bg-[var(--app-danger)]/10"
+                    : "border-[var(--app-warning)]/50 text-[var(--app-on-warning-container)] hover:bg-[var(--app-warning)]/15"
+                }`}
               >
                 <RotateCcw size={12} aria-hidden="true" />
                 Retry
