@@ -63,10 +63,10 @@ export async function signup(fullName: string, email: string, password: string, 
 
 export async function login(email: string, password: string, userAgent?: string): Promise<AuthResult> {
   const user = await User.findOne({ where: { email } });
-  if (!user) throw new BadRequestError("Invalid email or password");
+  if (!user) throw new UnauthorizedError("Invalid email or password");
 
   const valid = await bcrypt.compare(password, user.password_hash);
-  if (!valid) throw new BadRequestError("Invalid email or password");
+  if (!valid) throw new UnauthorizedError("Invalid email or password");
 
   const accessToken = signAccessToken(user);
   const refreshToken = await createRefreshToken(user.user_id, userAgent);
