@@ -160,6 +160,21 @@ export async function refresh(rawToken: string, userAgent?: string): Promise<Aut
   };
 }
 
+export async function resetPassword(email: string, newPassword: string): Promise<void> {
+  const user = await User.findOne({ where: { email } });
+  if (!user) throw new BadRequestError("No account with that email");
+
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  user.password_hash = passwordHash;
+  await user.save();
+
+  // Revoke all refresh tokens so existing sessions are invalidated
+  await RefreshToken.update(
+    { revoked_at: new Date() },
+    { where: { user_id: user.user_id, revoked_at: null } }
+  );
+}
+
 export async function logout(rawToken: string): Promise<void> {
   const tokenHash = hashToken(rawToken);
   await RefreshToken.update(
