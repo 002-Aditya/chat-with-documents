@@ -27,7 +27,9 @@ function buildContextBlock(chunks: RetrievedChunk[]): string {
 
 // Write a single SSE event
 function sse(res: Response, data: Record<string, unknown>) {
-  res.write(`data: ${JSON.stringify(data)}\n\n`);
+  if (!res.writableEnded && !res.destroyed) {
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+  }
 }
 
 export async function createConversation(userId: string, title: string): Promise<Conversation> {
@@ -97,14 +99,15 @@ export async function streamAnswer(
     },
   ];
 
-  // SSE headers for the AI SDK v7 UI Message Stream protocol
+  // SSE headers for the AI SDK UI Message Stream protocol; no-transform disables proxy gzip buffering
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache",
+    "Cache-Control": "no-cache, no-transform",
     Connection: "keep-alive",
     "X-Vercel-AI-UI-Message-Stream": "v1",
     "X-Accel-Buffering": "no",
   });
+  res.flushHeaders?.();
 
   const messageId = crypto.randomUUID();
   const textPartId = crypto.randomUUID();
@@ -117,6 +120,13 @@ export async function streamAnswer(
   sse(res, { type: "start-step" });
   sse(res, { type: "text-start", id: textPartId });
 
+  // Prevent proxy inactivity timeouts while local models evaluate long RAG prompts
+  const keepalive = setInterval(() => {
+    if (!res.writableEnded && !res.destroyed) {
+      res.write(": keepalive\n\n");
+    }
+  }, 10_000);
+
   try {
     const result = streamText({
       model: getChatModel(),
@@ -125,29 +135,46 @@ export async function streamAnswer(
       maxTokens: 2048,
     });
 
-    for await (const chunk of result.textStream) {
-      fullAnswer += chunk;
-      sse(res, { type: "text-delta", id: textPartId, delta: chunk });
+    // Iterate fullStream rather than textStream so provider stream errors aren't silently dropped
+    for await (const part of result.fullStream) {
+      if (part.type === "text-delta") {
+        fullAnswer += part.textDelta;
+        sse(res, { type: "text-delta", id: textPartId, delta: part.textDelta });
+      } else if (part.type === "error") {
+        throw part.error instanceof Error
+          ? part.error
+          : new Error(typeof part.error === "string" ? part.error : "LLM streaming error");
+      }
     }
 
-    // Detect refusal
-    const refusalPhrases = [
-      "i don't have enough information",
-      "i cannot find",
-      "not enough context",
-      "no relevant information",
-      "i couldn't find",
-      "the provided documents don't contain",
-      "the documents don't mention",
-    ];
-    isRefusal =
-      isWeak ||
-      refusalPhrases.some((p) => fullAnswer.toLowerCase().includes(p));
+    if (!fullAnswer.trim()) {
+      fullAnswer = "I couldn't generate a response. Please try again.";
+      isRefusal = true;
+      sse(res, { type: "text-delta", id: textPartId, delta: fullAnswer });
+    } else {
+      // Detect refusal
+      const refusalPhrases = [
+        "i don't have enough information",
+        "i cannot find",
+        "not enough context",
+        "no relevant information",
+        "i couldn't find",
+        "the provided documents don't contain",
+        "the documents don't mention",
+      ];
+      isRefusal =
+        isWeak ||
+        refusalPhrases.some((p) => fullAnswer.toLowerCase().includes(p));
+    }
   } catch (err) {
     console.error("Stream error:", err);
-    fullAnswer = "I encountered an error while generating a response. Please try again.";
-    isRefusal = true;
-    sse(res, { type: "text-delta", id: textPartId, delta: fullAnswer });
+    if (!fullAnswer.trim()) {
+      fullAnswer = "I encountered an error while generating a response. Please try again.";
+      isRefusal = true;
+      sse(res, { type: "text-delta", id: textPartId, delta: fullAnswer });
+    }
+  } finally {
+    clearInterval(keepalive);
   }
 
   // End the text part and step
@@ -161,7 +188,9 @@ export async function streamAnswer(
     type: "finish",
     finishReason: "stop",
   });
-  res.end();
+  if (!res.writableEnded) {
+    res.end();
+  }
 
   // Save assistant message
   const assistantMsg = await Message.create({
