@@ -81,10 +81,10 @@ export async function streamAnswer(
     /tell me about/i, /what('s| is) in my/i,
   ];
   const isBroadQuery = broadPatterns.some((p) => p.test(userMessage));
-  const topK = isBroadQuery ? 20 : undefined;
 
   // Retrieve relevant chunks (optionally scoped to a document category)
-  const chunks = await searchChunks(userId, userMessage, topK, category);
+  // For broad queries, use per-document distribution so every document is represented
+  const chunks = await searchChunks(userId, userMessage, undefined, category, isBroadQuery);
   const contextBlock = buildContextBlock(chunks);
   const isWeak = chunks.length === 0;
 
