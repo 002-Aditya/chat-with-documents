@@ -9,38 +9,27 @@ import {
   Dropdown,
   Modal,
   Skeleton,
-  Tooltip,
   useOverlayState,
 } from "@heroui/react";
 import {
   MoreVertical,
   Eye,
-  Upload,
   Trash2,
   FileText,
   AlertTriangle,
 } from "lucide-react";
-import type { Document, DocumentStatus, DocumentCategory } from "@/types";
-import { deleteDocument } from "@/lib/api/documents";
+import type { Document, ProcessingStatus } from "@/types";
+import { deleteDocument } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 const statusColorMap: Record<
-  DocumentStatus,
+  ProcessingStatus,
   "success" | "warning" | "danger"
 > = {
   ready: "success",
   processing: "warning",
+  pending: "warning",
   failed: "danger",
-};
-
-const categoryLabels: Record<DocumentCategory, string> = {
-  policy: "Policy",
-  employee: "Employee",
-  inventory: "Inventory",
-  finance: "Finance",
-  legal: "Legal",
-  technical: "Technical",
-  other: "Other",
 };
 
 interface Props {
@@ -89,82 +78,78 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
           <Table.Content>
             <Table.Header>
               <Table.Column isRowHeader>Name</Table.Column>
-              <Table.Column>Category</Table.Column>
+              <Table.Column>File</Table.Column>
               <Table.Column>Pages</Table.Column>
-              <Table.Column>Version</Table.Column>
               <Table.Column>Status</Table.Column>
               <Table.Column>Uploaded</Table.Column>
               <Table.Column>Actions</Table.Column>
             </Table.Header>
             <Table.Body>
-              {documents.map((doc) => (
-                <Table.Row key={doc.id}>
-                  <Table.Cell>
-                    <div className="flex items-center gap-2">
-                      <FileText size={16} className="shrink-0 text-[var(--app-secondary)]" />
-                      <span className="font-medium">{doc.name}</span>
-                    </div>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Chip size="sm" variant="soft">
-                      {categoryLabels[doc.category]}
-                    </Chip>
-                  </Table.Cell>
-                  <Table.Cell>{doc.pages}</Table.Cell>
-                  <Table.Cell>v{doc.version}</Table.Cell>
-                  <Table.Cell>
-                    <Chip
-                      size="sm"
-                      color={statusColorMap[doc.status]}
-                      variant="soft"
-                    >
-                      {doc.status.charAt(0).toUpperCase() + doc.status.slice(1)}
-                    </Chip>
-                  </Table.Cell>
-                  <Table.Cell>
-                    {new Date(doc.uploadedAt).toLocaleDateString()}
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Dropdown>
-                      <Dropdown.Trigger aria-label="Document actions">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-[var(--app-surface)]">
-                          <MoreVertical size={16} />
-                        </span>
-                      </Dropdown.Trigger>
-                      <Dropdown.Popover>
-                        <Dropdown.Menu
-                          aria-label="Actions"
-                          onAction={(key) => {
-                            if (key === "delete") {
-                              setDeleteId(doc.id);
-                              deleteModal.open();
-                            }
-                          }}
-                        >
-                          <Dropdown.Item id="open" textValue="Open" href={`/documents/${doc.id}`}>
-                            <div className="flex items-center gap-2">
-                              <Eye size={16} />
-                              Open
-                            </div>
-                          </Dropdown.Item>
-                          <Dropdown.Item id="upload" textValue="Upload new version">
-                            <div className="flex items-center gap-2">
-                              <Upload size={16} />
-                              Upload new version
-                            </div>
-                          </Dropdown.Item>
-                          <Dropdown.Item id="delete" textValue="Delete">
-                            <div className="flex items-center gap-2 text-[var(--app-danger)]">
-                              <Trash2 size={16} />
-                              Delete
-                            </div>
-                          </Dropdown.Item>
-                        </Dropdown.Menu>
-                      </Dropdown.Popover>
-                    </Dropdown>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
+              {documents.map((doc) => {
+                const v = doc.activeVersion;
+                const status = v?.processingStatus ?? "pending";
+                return (
+                  <Table.Row key={doc.id}>
+                    <Table.Cell>
+                      <div className="flex items-center gap-2">
+                        <FileText size={16} className="shrink-0 text-[var(--app-secondary)]" />
+                        <span className="font-medium">{doc.title}</span>
+                      </div>
+                    </Table.Cell>
+                    <Table.Cell>
+                      <span className="text-sm text-[var(--app-secondary)]">
+                        {v?.fileName ?? "—"}
+                      </span>
+                    </Table.Cell>
+                    <Table.Cell>{v?.pageCount ?? "—"}</Table.Cell>
+                    <Table.Cell>
+                      <Chip
+                        size="sm"
+                        color={statusColorMap[status]}
+                        variant="soft"
+                      >
+                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                      </Chip>
+                    </Table.Cell>
+                    <Table.Cell>
+                      {new Date(doc.createdAt).toLocaleDateString()}
+                    </Table.Cell>
+                    <Table.Cell>
+                      <Dropdown>
+                        <Dropdown.Trigger aria-label="Document actions">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-[var(--app-surface)]">
+                            <MoreVertical size={16} />
+                          </span>
+                        </Dropdown.Trigger>
+                        <Dropdown.Popover>
+                          <Dropdown.Menu
+                            aria-label="Actions"
+                            onAction={(key) => {
+                              if (key === "delete") {
+                                setDeleteId(doc.id);
+                                deleteModal.open();
+                              }
+                            }}
+                          >
+                            <Dropdown.Item id="open" textValue="Open" href={`/documents/${doc.id}`}>
+                              <div className="flex items-center gap-2">
+                                <Eye size={16} />
+                                Open
+                              </div>
+                            </Dropdown.Item>
+                            <Dropdown.Item id="delete" textValue="Delete">
+                              <div className="flex items-center gap-2 text-[var(--app-danger)]">
+                                <Trash2 size={16} />
+                                Delete
+                              </div>
+                            </Dropdown.Item>
+                          </Dropdown.Menu>
+                        </Dropdown.Popover>
+                      </Dropdown>
+                    </Table.Cell>
+                  </Table.Row>
+                );
+              })}
             </Table.Body>
           </Table.Content>
         </Table>
@@ -172,33 +157,31 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
 
       {/* Mobile cards */}
       <div className="flex flex-col gap-3 md:hidden">
-        {documents.map((doc) => (
-          <Link
-            key={doc.id}
-            href={`/documents/${doc.id}`}
-            className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4 transition-colors hover:bg-[var(--app-border)]"
-          >
-            <FileText size={20} className="shrink-0 text-[var(--app-secondary)]" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{doc.name}</p>
-              <div className="mt-1 flex items-center gap-2">
-                <Chip size="sm" variant="soft">
-                  {categoryLabels[doc.category]}
-                </Chip>
-                <Chip
-                  size="sm"
-                  color={statusColorMap[doc.status]}
-                  variant="soft"
-                >
-                  {doc.status.charAt(0).toUpperCase() + doc.status.slice(1)}
-                </Chip>
+        {documents.map((doc) => {
+          const v = doc.activeVersion;
+          const status = v?.processingStatus ?? "pending";
+          return (
+            <Link
+              key={doc.id}
+              href={`/documents/${doc.id}`}
+              className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4 transition-colors hover:bg-[var(--app-border)]"
+            >
+              <FileText size={20} className="shrink-0 text-[var(--app-secondary)]" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{doc.title}</p>
+                <div className="mt-1 flex items-center gap-2">
+                  <Chip
+                    size="sm"
+                    color={statusColorMap[status]}
+                    variant="soft"
+                  >
+                    {status.charAt(0).toUpperCase() + status.slice(1)}
+                  </Chip>
+                </div>
               </div>
-            </div>
-            <span className="text-xs text-[var(--app-secondary)]">
-              v{doc.version}
-            </span>
-          </Link>
-        ))}
+            </Link>
+          );
+        })}
       </div>
 
       {/* Delete confirmation modal */}

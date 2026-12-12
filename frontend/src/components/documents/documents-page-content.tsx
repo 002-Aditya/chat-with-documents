@@ -1,56 +1,44 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
-import { InputGroup, Select, Label, ListBox, ListBoxItem } from "@heroui/react";
+import { InputGroup } from "@heroui/react";
 import { Search, FileText } from "lucide-react";
-import { getDocuments } from "@/lib/api/documents";
-import type { Document, DocumentCategory } from "@/types";
+import { getDocuments } from "@/lib/api";
+import type { Document } from "@/types";
 import { DocumentTable } from "@/components/documents/document-table";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 
-const categories: { key: DocumentCategory | "all"; label: string }[] = [
-  { key: "all", label: "All categories" },
-  { key: "policy", label: "Policy" },
-  { key: "employee", label: "Employee" },
-  { key: "inventory", label: "Inventory" },
-  { key: "finance", label: "Finance" },
-  { key: "legal", label: "Legal" },
-  { key: "technical", label: "Technical" },
-  { key: "other", label: "Other" },
-];
-
 export function DocumentsPageContent() {
-  const searchParams = useSearchParams();
-  const mockParam = searchParams.get("mock") ?? undefined;
   const [docs, setDocs] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<DocumentCategory | "all">("all");
 
   const fetchDocs = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const result = await getDocuments({
-        search: search || undefined,
-        category: category === "all" ? undefined : category,
-        mock: mockParam,
-      });
+      const result = await getDocuments();
       setDocs(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load documents");
     } finally {
       setLoading(false);
     }
-  }, [search, category, mockParam]);
+  }, []);
 
   useEffect(() => {
     fetchDocs();
   }, [fetchDocs]);
+
+  const filteredDocs = search
+    ? docs.filter((d) =>
+        d.title.toLowerCase().includes(search.toLowerCase()) ||
+        d.activeVersion?.fileName.toLowerCase().includes(search.toLowerCase())
+      )
+    : docs;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
@@ -74,36 +62,12 @@ export function DocumentsPageContent() {
             aria-label="Search documents"
           />
         </InputGroup>
-
-        <Select
-          selectedKey={category}
-          onSelectionChange={(key) =>
-            setCategory(key as DocumentCategory | "all")
-          }
-          className="sm:max-w-[200px]"
-          aria-label="Filter by category"
-        >
-          <Label className="sr-only">Category</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {categories.map((cat) => (
-                <ListBoxItem key={cat.key} id={cat.key}>
-                  {cat.label}
-                </ListBoxItem>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
       </div>
 
       <div className="mt-6">
         {error ? (
           <ErrorState message={error} onRetry={fetchDocs} />
-        ) : !loading && docs.length === 0 ? (
+        ) : !loading && filteredDocs.length === 0 ? (
           <EmptyState
             icon={<FileText size={48} />}
             title="No documents yet"
@@ -111,7 +75,7 @@ export function DocumentsPageContent() {
           />
         ) : (
           <DocumentTable
-            documents={docs}
+            documents={filteredDocs}
             isLoading={loading}
             onRefresh={fetchDocs}
           />

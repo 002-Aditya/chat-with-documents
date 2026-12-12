@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { ProgressBar, Chip } from "@heroui/react";
 import { Upload, FileText, AlertCircle, CheckCircle } from "lucide-react";
-import { uploadDocuments, MAX_FILE_SIZE, ALLOWED_EXTENSIONS } from "@/lib/api/documents";
+import { uploadDocument, MAX_FILE_SIZE, ALLOWED_EXTENSIONS } from "@/lib/api";
 import type { UploadProgress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
 
@@ -21,27 +21,40 @@ export function UploadDropzone({ onUploadComplete }: Props) {
     async (acceptedFiles: File[]) => {
       if (acceptedFiles.length === 0) return;
       setIsUploading(true);
-      let latestUploads: UploadProgress[] = [];
-      try {
-        await uploadDocuments(acceptedFiles, (updates) => {
-          latestUploads = updates;
-          setUploads([...updates]);
-        });
-        const failed = latestUploads.filter((u) => u.status === "error");
-        const succeeded = acceptedFiles.length - failed.length;
-        if (succeeded > 0) {
-          success(`${succeeded} file${succeeded > 1 ? "s" : ""} uploaded`);
+
+      const progresses: UploadProgress[] = acceptedFiles.map((f) => ({
+        fileName: f.name,
+        progress: 0,
+        status: "uploading" as const,
+      }));
+      setUploads([...progresses]);
+
+      let succeeded = 0;
+      let failed = 0;
+
+      // Upload files sequentially (backend accepts one at a time)
+      for (let i = 0; i < acceptedFiles.length; i++) {
+        try {
+          await uploadDocument(acceptedFiles[i], (update) => {
+            progresses[i] = update;
+            setUploads([...progresses]);
+          });
+          succeeded++;
+        } catch {
+          failed++;
         }
-        if (failed.length > 0) {
-          error(`${failed.length} file${failed.length > 1 ? "s" : ""} failed`);
-        }
-        onUploadComplete();
-      } catch {
-        error("Upload failed");
-      } finally {
-        setIsUploading(false);
-        setTimeout(() => setUploads([]), 3000);
       }
+
+      if (succeeded > 0) {
+        success(`${succeeded} file${succeeded > 1 ? "s" : ""} uploaded`);
+      }
+      if (failed > 0) {
+        error(`${failed} file${failed > 1 ? "s" : ""} failed`);
+      }
+
+      onUploadComplete();
+      setIsUploading(false);
+      setTimeout(() => setUploads([]), 3000);
     },
     [onUploadComplete, success, error]
   );
@@ -50,6 +63,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
     onDrop,
     accept: {
       "application/pdf": [".pdf"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
       "text/plain": [".txt"],
     },
     maxSize: MAX_FILE_SIZE,
@@ -84,7 +98,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
               : "Drag & drop files, or click to browse"}
           </p>
           <p className="mt-1 text-sm text-[var(--app-secondary)]">
-            {ALLOWED_EXTENSIONS.join(", ")} up to 10MB each
+            {ALLOWED_EXTENSIONS.join(", ")} up to 50MB each
           </p>
         </div>
       </div>
