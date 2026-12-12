@@ -1,7 +1,6 @@
 /*
  * Single theme file — ALL colours, typography and styling tokens.
- * Imported once in the root layout. Referenced by tailwind.config.ts via CSS variables.
- * No hex codes, font names or colour values anywhere else in the codebase.
+ * Aligned with the Stitch ChatDocs design system.
  */
 
 /* ── Fonts ─────────────────────────────────────────────────────── */
@@ -16,33 +15,51 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Semantic tokens */
-  --app-background: oklch(0.9596 0.0117 258.99);     /* #F0F3FA */
-  --app-foreground: oklch(0.3764 0.0477 255.19);      /* #395886 */
-  --app-surface: oklch(0.8882 0.0295 253.32);         /* #D5DEEF */
-  --app-border: oklch(0.8116 0.0536 252.95);          /* #B1C9EF */
-  --app-muted: oklch(0.7349 0.0637 249.08);           /* #8AAEE0 */
-  --app-primary: oklch(0.3764 0.0477 255.19);         /* #395886 */
-  --app-primary-foreground: oklch(0.9596 0.0117 258.99); /* #F0F3FA */
-  --app-secondary: oklch(0.4998 0.07 253.37);         /* #638ECB */
+  /* Stitch Light Palette */
+  --app-background: #f0f3fa;
+  --app-surface-low: #ffffff;
+  --app-surface: #ffffff;
+  --app-surface-container: #d5deef;
+  --app-surface-high: #b1c9ef;
+
+  --app-foreground: #181c23;
+  --app-secondary: #43474f;
+  --app-muted: #8aaee0;
+
+  --app-primary: #395886;
+  --app-primary-foreground: #ffffff;
+  --app-primary-container: #d5deef;
+  --app-on-primary-container: #0a192f;
+
+  --app-outline: #638ecb;
+  --app-outline-variant: #b1c9ef;
+  --app-border: #b1c9ef;
 
   /* Status */
-  --app-success: oklch(0.5308 0.1322 152.47);         /* #1B8A4F */
-  --app-success-foreground: oklch(0.9702 0 0);        /* white */
-  --app-warning: oklch(0.6705 0.1455 60.29);          /* #B07D1A */
-  --app-warning-foreground: oklch(0.15 0.01 60);      /* dark brown */
-  --app-danger: oklch(0.5505 0.1879 25.72);           /* #C03030 */
-  --app-danger-foreground: oklch(0.9702 0 0);         /* white */
+  --app-success: #048858;
+  --app-success-foreground: #ffffff;
+  --app-success-container: #c0ffd7;
+  --app-on-success-container: #002112;
+
+  --app-warning: #b26306;
+  --app-warning-foreground: #ffffff;
+  --app-warning-container: #ffeee2;
+  --app-on-warning-container: #2e1500;
+
+  --app-danger: #b12b2f;
+  --app-danger-foreground: #ffffff;
+  --app-danger-container: #ffedeb;
+  --app-on-danger-container: #410005;
 
   /* HeroUI overrides */
   --background: var(--app-background);
   --foreground: var(--app-foreground);
-  --surface: var(--app-surface);
+  --surface: var(--app-surface-low);
   --surface-foreground: var(--app-foreground);
-  --overlay: oklch(0.98 0.005 258);
+  --overlay: var(--app-surface-low);
   --overlay-foreground: var(--app-foreground);
   --muted: var(--app-secondary);
-  --default: var(--app-surface);
+  --default: var(--app-surface-container);
   --default-foreground: var(--app-foreground);
   --accent: var(--app-primary);
   --accent-foreground: var(--app-primary-foreground);
@@ -52,13 +69,13 @@
   --warning-foreground: var(--app-warning-foreground);
   --danger: var(--app-danger);
   --danger-foreground: var(--app-danger-foreground);
-  --border: var(--app-border);
-  --separator: var(--app-border);
+  --border: var(--app-outline-variant);
+  --separator: var(--app-outline-variant);
   --focus: var(--app-primary);
-  --field-background: oklch(0.98 0.005 258);
+  --field-background: var(--app-surface-low);
   --field-foreground: var(--app-foreground);
-  --field-placeholder: var(--app-muted);
-  --field-border: var(--app-border);
+  --field-placeholder: var(--app-secondary);
+  --field-border: var(--app-outline-variant);
 }
 
 /* ── Dark theme ────────────────────────────────────────────────── */
@@ -66,33 +83,51 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Semantic tokens */
-  --app-background: oklch(0.0847 0.0019 0);           /* #030303 */
-  --app-foreground: oklch(0.8471 0 0);                 /* #d1d1d1 */
-  --app-surface: oklch(0.1352 0.0007 0);               /* #141414 */
-  --app-border: oklch(0.2278 0.0007 0);                /* #2b2b2b */
-  --app-muted: oklch(0.3273 0 0);                      /* #434343 */
-  --app-primary: oklch(0.8471 0 0);                    /* #d1d1d1 */
-  --app-primary-foreground: oklch(0.0847 0.0019 0);    /* #030303 */
-  --app-secondary: oklch(0.5636 0 0);                  /* #828383 */
+  /* Stitch Dark Palette */
+  --app-background: #030303;
+  --app-surface-low: #141414;
+  --app-surface: #141414;
+  --app-surface-container: #2b2b2b;
+  --app-surface-high: #434343;
+
+  --app-foreground: #d1d1d1;
+  --app-secondary: #828383;
+  --app-muted: #434343;
+
+  --app-primary: #d1d1d1;
+  --app-primary-foreground: #030303;
+  --app-primary-container: #2b2b2b;
+  --app-on-primary-container: #d1d1d1;
+
+  --app-outline: #828383;
+  --app-outline-variant: #434343;
+  --app-border: #434343;
 
   /* Status */
-  --app-success: oklch(0.6539 0.1552 153.07);         /* #2FB06A */
-  --app-success-foreground: oklch(0.1 0.02 153);      /* dark green */
-  --app-warning: oklch(0.7503 0.1375 68.56);          /* #D4A42E */
-  --app-warning-foreground: oklch(0.15 0.02 68);      /* dark yellow */
-  --app-danger: oklch(0.5979 0.2049 24.42);           /* #D84040 */
-  --app-danger-foreground: oklch(0.95 0 0);           /* white */
+  --app-success: #35a370;
+  --app-success-foreground: #002112;
+  --app-success-container: #003821;
+  --app-on-success-container: #8df8bd;
+
+  --app-warning: #d17c25;
+  --app-warning-foreground: #2e1500;
+  --app-warning-container: #4c2700;
+  --app-on-warning-container: #ffdcc2;
+
+  --app-danger: #f65d5b;
+  --app-danger-foreground: #410005;
+  --app-danger-container: #68000d;
+  --app-on-danger-container: #ffdad7;
 
   /* HeroUI overrides */
   --background: var(--app-background);
   --foreground: var(--app-foreground);
-  --surface: var(--app-surface);
+  --surface: var(--app-surface-low);
   --surface-foreground: var(--app-foreground);
-  --overlay: oklch(0.17 0.001 0);
+  --overlay: var(--app-surface-low);
   --overlay-foreground: var(--app-foreground);
   --muted: var(--app-secondary);
-  --default: var(--app-border);
+  --default: var(--app-surface-container);
   --default-foreground: var(--app-foreground);
   --accent: var(--app-primary);
   --accent-foreground: var(--app-primary-foreground);
@@ -102,13 +137,13 @@
   --warning-foreground: var(--app-warning-foreground);
   --danger: var(--app-danger);
   --danger-foreground: var(--app-danger-foreground);
-  --border: var(--app-border);
-  --separator: var(--app-border);
+  --border: var(--app-outline-variant);
+  --separator: var(--app-outline-variant);
   --focus: var(--app-primary);
-  --field-background: var(--app-surface);
+  --field-background: var(--app-surface-low);
   --field-foreground: var(--app-foreground);
   --field-placeholder: var(--app-secondary);
-  --field-border: var(--app-border);
+  --field-border: var(--app-outline-variant);
 }
 
 /* ── Typography ────────────────────────────────────────────────── */

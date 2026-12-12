@@ -2,11 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Button, Card, Chip, Skeleton } from "@heroui/react";
+import { Skeleton } from "@heroui/react";
 import {
   ArrowLeft,
   MessageSquare,
   FileText,
+  CheckCircle,
+  RefreshCw,
+  AlertCircle,
 } from "lucide-react";
 import { getDocuments } from "@/lib/api";
 import type { Document } from "@/types";
@@ -31,7 +34,9 @@ export default function DocumentDetailPage() {
         if (!found) throw new Error("Document not found");
         setDoc(found);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load document");
+        setError(
+          err instanceof Error ? err.message : "Failed to load document"
+        );
       } finally {
         setLoading(false);
       }
@@ -41,17 +46,20 @@ export default function DocumentDetailPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <Skeleton className="mb-4 h-8 w-48 rounded-lg" />
-        <Skeleton className="mb-6 h-40 w-full rounded-xl" />
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
+        <Skeleton className="mb-4 h-8 w-40 rounded-full" />
+        <Skeleton className="h-44 w-full rounded-2xl" />
       </div>
     );
   }
 
   if (error || !doc) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <ErrorState message={error || "Document not found"} onRetry={() => router.refresh()} />
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
+        <ErrorState
+          message={error || "Document not found"}
+          onRetry={() => router.refresh()}
+        />
       </div>
     );
   }
@@ -59,78 +67,95 @@ export default function DocumentDetailPage() {
   const v = doc.activeVersion;
   const status = v?.processingStatus ?? "pending";
 
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        onPress={() => router.push("/documents")}
-        className="mb-4"
-      >
-        <ArrowLeft size={16} />
-        Back to documents
-      </Button>
+  const statusBadge =
+    status === "ready"
+      ? {
+          cls: "bg-[var(--app-success-container)] text-[var(--app-on-success-container)]",
+          Icon: CheckCircle,
+        }
+      : status === "failed"
+      ? {
+          cls: "bg-[var(--app-danger-container)] text-[var(--app-on-danger-container)]",
+          Icon: AlertCircle,
+        }
+      : {
+          cls: "bg-[var(--app-warning-container)] text-[var(--app-on-warning-container)]",
+          Icon: RefreshCw,
+        };
 
-      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-[family-name:var(--font-heading)] text-2xl font-bold">
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
+      <button
+        type="button"
+        onClick={() => router.push("/documents")}
+        className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-3.5 py-1.5 text-xs font-medium text-[var(--app-foreground)] transition-colors hover:bg-[var(--app-surface-container)]"
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
+        Back to documents
+      </button>
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-[family-name:var(--font-heading)] text-[24px] font-semibold leading-[32px] tracking-[-0.25px] text-[var(--app-foreground)]">
             {doc.title}
           </h1>
-          <div className="mt-2 flex items-center gap-2">
-            <Chip
-              size="sm"
-              color={
-                status === "ready"
-                  ? "success"
-                  : status === "failed"
-                  ? "danger"
-                  : "warning"
-              }
-              variant="soft"
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge.cls}`}
             >
+              <statusBadge.Icon size={13} aria-hidden="true" />
               {status.charAt(0).toUpperCase() + status.slice(1)}
-            </Chip>
+            </span>
+            {doc.category && (
+              <span className="inline-flex items-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-secondary)] dark:text-[var(--app-foreground)]">
+                {doc.category}
+              </span>
+            )}
             {v && (
-              <span className="text-sm text-[var(--app-secondary)]">
-                {v.pageCount ? `${v.pageCount} pages` : ""} &middot; {v.fileName}
+              <span className="text-[13px] text-[var(--app-secondary)]">
+                {v.pageCount ? `${v.pageCount} pages · ` : ""}
+                {v.fileName}
               </span>
             )}
           </div>
         </div>
-        <Button
-          variant="primary"
-          onPress={() => router.push("/chat")}
-          className="font-[family-name:var(--font-heading)] font-semibold"
-          isDisabled={status !== "ready"}
+
+        <button
+          type="button"
+          onClick={() => router.push("/chat")}
+          disabled={status !== "ready"}
+          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--app-primary)] px-5 py-2.5 text-sm font-medium text-[var(--app-primary-foreground)] transition-opacity duration-120 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <MessageSquare size={16} />
+          <MessageSquare size={16} aria-hidden="true" />
           Chat with documents
-        </Button>
+        </button>
       </div>
 
       {v && (
-        <Card>
-          <Card.Header>
-            <Card.Title className="font-[family-name:var(--font-heading)] font-semibold">
-              Document Info
-            </Card.Title>
-          </Card.Header>
-          <Card.Content>
-            <div className="flex items-center gap-3 rounded-lg border border-[var(--app-border)] p-3">
-              <FileText size={18} className="shrink-0 text-[var(--app-secondary)]" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{v.fileName}</p>
-                <p className="text-xs text-[var(--app-secondary)]">
-                  v{v.versionNumber} &middot; {v.mimeType} &middot;{" "}
-                  {(v.fileSizeBytes / 1024).toFixed(0)} KB
-                </p>
-              </div>
-              <span className="text-xs text-[var(--app-secondary)]">
-                {new Date(v.createdAt).toLocaleDateString()}
-              </span>
+        <section className="rounded-2xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] p-6">
+          <h2 className="mb-4 font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
+            Document Info
+          </h2>
+          <div className="flex items-center gap-3 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-background)] p-4">
+            <FileText
+              size={18}
+              className="shrink-0 text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-[var(--app-foreground)]">
+                {v.fileName}
+              </p>
+              <p className="text-xs text-[var(--app-secondary)]">
+                v{v.versionNumber} &middot; {v.mimeType} &middot;{" "}
+                {(v.fileSizeBytes / 1024).toFixed(0)} KB
+              </p>
             </div>
-          </Card.Content>
-        </Card>
+            <span className="text-xs text-[var(--app-secondary)] tabular-nums">
+              {new Date(v.createdAt).toLocaleDateString()}
+            </span>
+          </div>
+        </section>
       )}
     </div>
   );

@@ -1,13 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import {
-  Card,
-  Select,
-  Label,
-  ListBox,
-  ListBoxItem,
-} from "@heroui/react";
+import { Select, Label, ListBox, ListBoxItem } from "@heroui/react";
 import { Sun, Moon, Monitor } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -16,74 +10,75 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6">
-      <h1 className="mb-6 font-[family-name:var(--font-heading)] text-2xl font-bold">
-        Settings
-      </h1>
+    <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
+      <div>
+        <h1 className="font-[family-name:var(--font-heading)] text-[24px] font-semibold leading-[32px] tracking-[-0.25px] text-[var(--app-foreground)]">
+          Settings
+        </h1>
+        <p className="mt-1 text-sm text-[var(--app-secondary)]">
+          Manage your profile details and workspace appearance.
+        </p>
+      </div>
 
-      <Card className="mb-6">
-        <Card.Header>
-          <Card.Title className="font-[family-name:var(--font-heading)] font-semibold">
-            Profile
-          </Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <div className="flex flex-col gap-2 text-sm">
-            <div>
-              <span className="text-[var(--app-secondary)]">Name: </span>
-              <span className="font-medium">{user?.name}</span>
-            </div>
-            <div>
-              <span className="text-[var(--app-secondary)]">Email: </span>
-              <span className="font-medium">{user?.email}</span>
-            </div>
+      <section className="rounded-2xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] p-6">
+        <h2 className="mb-4 font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
+          Profile
+        </h2>
+        <div className="flex flex-col gap-2.5 text-sm">
+          <div className="flex items-center justify-between border-b border-[var(--app-outline-variant)]/50 pb-2.5">
+            <span className="text-[var(--app-secondary)]">Name</span>
+            <span className="font-medium text-[var(--app-foreground)]">
+              {user?.name}
+            </span>
           </div>
-        </Card.Content>
-      </Card>
+          <div className="flex items-center justify-between">
+            <span className="text-[var(--app-secondary)]">Email</span>
+            <span className="font-medium text-[var(--app-foreground)]">
+              {user?.email}
+            </span>
+          </div>
+        </div>
+      </section>
 
-      <Card className="mb-6">
-        <Card.Header>
-          <Card.Title className="font-[family-name:var(--font-heading)] font-semibold">
-            Appearance
-          </Card.Title>
-        </Card.Header>
-        <Card.Content>
-          <Select
-            selectedKey={theme ?? "system"}
-            onSelectionChange={(key) => setTheme(key as string)}
-            className="max-w-xs"
-            aria-label="Select theme"
-          >
-            <Label>Theme</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                <ListBoxItem id="light" textValue="Light">
-                  <div className="flex items-center gap-2">
-                    <Sun size={16} />
-                    Light
-                  </div>
-                </ListBoxItem>
-                <ListBoxItem id="dark" textValue="Dark">
-                  <div className="flex items-center gap-2">
-                    <Moon size={16} />
-                    Dark
-                  </div>
-                </ListBoxItem>
-                <ListBoxItem id="system" textValue="System">
-                  <div className="flex items-center gap-2">
-                    <Monitor size={16} />
-                    System
-                  </div>
-                </ListBoxItem>
-              </ListBox>
-            </Select.Popover>
-          </Select>
-        </Card.Content>
-      </Card>
+      <section className="rounded-2xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] p-6">
+        <h2 className="mb-4 font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
+          Appearance
+        </h2>
+        <Select
+          selectedKey={theme ?? "system"}
+          onSelectionChange={(key) => setTheme(key as string)}
+          className="max-w-xs"
+          aria-label="Select theme"
+        >
+          <Label>Theme</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              <ListBoxItem id="light" textValue="Light">
+                <div className="flex items-center gap-2">
+                  <Sun size={16} />
+                  Light
+                </div>
+              </ListBoxItem>
+              <ListBoxItem id="dark" textValue="Dark">
+                <div className="flex items-center gap-2">
+                  <Moon size={16} />
+                  Dark
+                </div>
+              </ListBoxItem>
+              <ListBoxItem id="system" textValue="System">
+                <div className="flex items-center gap-2">
+                  <Monitor size={16} />
+                  System
+                </div>
+              </ListBoxItem>
+            </ListBox>
+          </Select.Popover>
+        </Select>
+      </section>
     </div>
   );
 }

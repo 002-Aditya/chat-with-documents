@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { InputGroup, Chip } from "@heroui/react";
 import { Search, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getDocuments } from "@/lib/api";
@@ -12,7 +11,7 @@ import { ErrorState } from "@/components/states/error-state";
 
 export function DocumentsPageContent() {
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
 
   const {
     data: docs = [],
@@ -43,6 +42,12 @@ export function DocumentsPageContent() {
     return Array.from(cats).sort();
   }, [docs]);
 
+  const readyCount = useMemo(
+    () =>
+      docs.filter((d) => d.activeVersion?.processingStatus === "ready").length,
+    [docs]
+  );
+
   const filteredDocs = docs.filter((d) => {
     if (selectedCategory && d.category !== selectedCategory) return false;
     if (search) {
@@ -56,67 +61,105 @@ export function DocumentsPageContent() {
     return true;
   });
 
+  const hasFilters = Boolean(search || selectedCategory);
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-[family-name:var(--font-heading)] text-2xl font-bold">
-          Documents
-        </h1>
-      </div>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-[family-name:var(--font-heading)] text-[24px] font-semibold leading-[32px] tracking-[-0.25px] text-[var(--app-foreground)]">
+            Documents
+          </h1>
+          <p className="text-sm text-[var(--app-secondary)]">
+            Upload, index, and manage your workspace corpus for grounded
+            retrieval.
+          </p>
+        </div>
 
-      <UploadDropzone onUploadComplete={() => refetch()} />
-
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <InputGroup className="sm:max-w-xs">
-          <InputGroup.Prefix>
-            <Search size={16} className="text-[var(--app-secondary)]" />
-          </InputGroup.Prefix>
-          <InputGroup.Input
-            value={search}
-            onChange={(e) => setSearch((e.target as HTMLInputElement).value)}
-            placeholder="Search documents..."
-            aria-label="Search documents"
-          />
-        </InputGroup>
-
-        {categories.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Chip
-              size="sm"
-              variant={selectedCategory === null ? "primary" : "soft"}
-              className="cursor-pointer"
-              onClick={() => setSelectedCategory(null)}
-            >
-              All
-            </Chip>
-            {categories.map((cat) => (
-              <Chip
-                key={cat}
-                size="sm"
-                variant={selectedCategory === cat ? "primary" : "soft"}
-                className="cursor-pointer"
-                onClick={() =>
-                  setSelectedCategory(selectedCategory === cat ? null : cat)
-                }
-              >
-                {cat}
-              </Chip>
-            ))}
-          </div>
+        {!loading && docs.length > 0 && (
+          <span className="text-xs font-medium text-[var(--app-secondary)] tabular-nums">
+            <span className="sm:hidden">{docs.length} files</span>
+            <span className="hidden sm:inline">
+              {docs.length} document{docs.length === 1 ? "" : "s"} ·{" "}
+              {readyCount} ready for chat
+            </span>
+          </span>
         )}
       </div>
 
-      <div className="mt-6">
+      {/* Upload Dropzone */}
+      <UploadDropzone onUploadComplete={() => refetch()} />
+
+      {/* Search & Category Filter Toolbar */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="relative flex w-full items-center sm:w-72">
+          <Search
+            size={17}
+            className="pointer-events-none absolute left-3 text-[var(--app-secondary)]"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search documents..."
+            aria-label="Search documents"
+            className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] py-2 pl-9 pr-3.5 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)]"
+          />
+        </div>
+
+        {categories.length > 0 && (
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            aria-label="Filter by category"
+            className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-3.5 py-2 text-sm text-[var(--app-foreground)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)] sm:w-auto"
+          >
+            <option value="">All categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {/* Corpus Table / Empty / Error */}
+      <div>
         {error ? (
           <ErrorState
-            message={error instanceof Error ? error.message : "Failed to load documents"}
+            message={
+              error instanceof Error
+                ? error.message
+                : "Failed to load documents"
+            }
             onRetry={() => refetch()}
           />
         ) : !loading && filteredDocs.length === 0 ? (
           <EmptyState
-            icon={<FileText size={48} />}
-            title="No documents yet"
-            description="Upload your first document to start chatting with it."
+            icon={<FileText size={26} aria-hidden="true" />}
+            title={
+              hasFilters
+                ? "No matching documents"
+                : "Your document library is empty"
+            }
+            description={
+              hasFilters
+                ? "Try adjusting your search query or category filter."
+                : "Drag and drop files above to build your searchable knowledge base."
+            }
+            badges={hasFilters ? undefined : [".pdf", ".docx", ".md"]}
+            actionLabel={hasFilters ? "Clear filters" : undefined}
+            onAction={
+              hasFilters
+                ? () => {
+                    setSearch("");
+                    setSelectedCategory("");
+                  }
+                : undefined
+            }
           />
         ) : (
           <DocumentTable
