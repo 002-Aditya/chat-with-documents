@@ -42,7 +42,7 @@ const sampleDocs: Document[] = [
   },
 ];
 
-describe("DocumentTable delete flow", () => {
+describe("DocumentTable actions and modals", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDeleteDocument.mockResolvedValue(undefined);
@@ -52,7 +52,7 @@ describe("DocumentTable delete flow", () => {
     });
   });
 
-  it("opens the delete modal inside the backdrop and deletes the document", async () => {
+  it("opens the delete modal from the direct desktop icon and deletes the document", async () => {
     const onRefresh = vi.fn();
     render(
       <DocumentTable
@@ -62,11 +62,7 @@ describe("DocumentTable delete flow", () => {
       />
     );
 
-    const triggers = screen.getAllByLabelText("Document actions");
-    fireEvent.click(triggers[0]);
-
-    const deleteItem = await screen.findByText("Delete");
-    fireEvent.click(deleteItem);
+    fireEvent.click(screen.getByLabelText("Delete Quarterly Report"));
 
     const heading = await screen.findByText("Delete document");
     expect(heading).toBeVisible();
@@ -100,9 +96,7 @@ describe("DocumentTable delete flow", () => {
       />
     );
 
-    const triggers = screen.getAllByLabelText("Document actions");
-    fireEvent.click(triggers[0]);
-    fireEvent.click(await screen.findByText("Delete"));
+    fireEvent.click(screen.getByLabelText("Delete Quarterly Report"));
 
     await screen.findByText("Delete document");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -125,9 +119,7 @@ describe("DocumentTable delete flow", () => {
       />
     );
 
-    const triggers = screen.getAllByLabelText("Document actions");
-    fireEvent.click(triggers[0]);
-    fireEvent.click(await screen.findByText("Delete"));
+    fireEvent.click(screen.getByLabelText("Delete Quarterly Report"));
 
     const confirmBtn = await screen.findByRole("button", {
       name: "Delete permanently",
@@ -140,7 +132,7 @@ describe("DocumentTable delete flow", () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
-  it("opens the category modal and saves a new category", async () => {
+  it("opens the category modal from the direct desktop icon and saves a new category", async () => {
     const onRefresh = vi.fn();
     render(
       <DocumentTable
@@ -151,7 +143,7 @@ describe("DocumentTable delete flow", () => {
       />
     );
 
-    fireEvent.click(screen.getByLabelText("Add category for Quarterly Report"));
+    fireEvent.click(screen.getByLabelText("Set category for Quarterly Report"));
 
     const input = await screen.findByLabelText("Document category");
     fireEvent.change(input, { target: { value: "Finance" } });
@@ -165,5 +157,22 @@ describe("DocumentTable delete flow", () => {
     });
     expect(mockSuccess).toHaveBeenCalledWith("Category updated");
     expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the mobile 3-dot menu without an Open option", async () => {
+    const onRefresh = vi.fn();
+    render(
+      <DocumentTable
+        documents={sampleDocs}
+        isLoading={false}
+        onRefresh={onRefresh}
+      />
+    );
+
+    const mobileMenuTrigger = screen.getByLabelText("Document actions");
+    fireEvent.click(mobileMenuTrigger);
+
+    expect(await screen.findByText("Delete")).toBeInTheDocument();
+    expect(screen.queryByText("Open")).not.toBeInTheDocument();
   });
 });

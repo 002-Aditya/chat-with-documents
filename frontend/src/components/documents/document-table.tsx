@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useMemo, type FormEvent } from "react";
-import Link from "next/link";
 import { Button, Dropdown, Modal, Skeleton } from "@heroui/react";
 import {
   MoreVertical,
-  Eye,
   Trash2,
   FileText,
   AlertTriangle,
@@ -95,6 +93,11 @@ export function DocumentTable({
     setCategoryInput(doc.category ?? "");
   }
 
+  function openDeleteModal(docId: string) {
+    setDeleteId(docId);
+    setModalOpen(true);
+  }
+
   async function handleSaveCategory(e: FormEvent) {
     e.preventDefault();
     if (!categoryDoc || savingCategory) return;
@@ -141,7 +144,7 @@ export function DocumentTable({
 
   return (
     <>
-      {/* Desktop table */}
+      {/* Desktop table with direct action icons */}
       <div className="hidden w-full overflow-x-auto rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] md:block">
         <table
           className="w-full border-collapse text-left"
@@ -194,10 +197,7 @@ export function DocumentTable({
                   className="transition-colors duration-120 hover:bg-[var(--app-surface-container)]/40"
                 >
                   <td className="px-6 py-3.5">
-                    <Link
-                      href={`/documents/${doc.id}`}
-                      className="flex items-center gap-2.5 text-sm font-normal text-[var(--app-foreground)] hover:underline"
-                    >
+                    <div className="flex items-center gap-2.5 text-sm font-normal text-[var(--app-foreground)]">
                       <FileText
                         size={17}
                         className={`shrink-0 ${
@@ -208,14 +208,14 @@ export function DocumentTable({
                         aria-hidden="true"
                       />
                       <span className="truncate">{doc.title}</span>
-                    </Link>
+                    </div>
                   </td>
                   <td className="px-4 py-3.5">
                     {doc.category ? (
                       <button
                         type="button"
                         onClick={() => openCategoryModal(doc)}
-                        aria-label={`Edit category for ${doc.title}`}
+                        aria-label={`Edit category pill for ${doc.title}`}
                         className="inline-flex cursor-pointer items-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-secondary)] transition-colors hover:border-[var(--app-primary)] hover:text-[var(--app-foreground)] dark:text-[var(--app-foreground)]"
                       >
                         {doc.category}
@@ -249,55 +249,30 @@ export function DocumentTable({
                     {formatDate(doc.createdAt)}
                   </td>
                   <td className="px-6 py-3.5 text-right">
-                    <Dropdown>
-                      <Dropdown.Trigger aria-label="Document actions">
-                        <span className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)]">
-                          <MoreVertical size={17} />
-                        </span>
-                      </Dropdown.Trigger>
-                      <Dropdown.Popover>
-                        <Dropdown.Menu
-                          aria-label="Actions"
-                          onAction={(key) => {
-                            if (key === "category") {
-                              openCategoryModal(doc);
-                            }
-                            if (key === "delete") {
-                              setDeleteId(doc.id);
-                              setModalOpen(true);
-                            }
-                          }}
-                        >
-                          <Dropdown.Item
-                            id="open"
-                            textValue="Open"
-                            href={`/documents/${doc.id}`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <Eye size={16} />
-                              Open
-                            </div>
-                          </Dropdown.Item>
-                          <Dropdown.Item
-                            id="category"
-                            textValue={
-                              doc.category ? "Edit category" : "Add category"
-                            }
-                          >
-                            <div className="flex items-center gap-2">
-                              <Tag size={16} />
-                              {doc.category ? "Edit category" : "Add category"}
-                            </div>
-                          </Dropdown.Item>
-                          <Dropdown.Item id="delete" textValue="Delete">
-                            <div className="flex items-center gap-2 text-[var(--app-danger)]">
-                              <Trash2 size={16} />
-                              Delete
-                            </div>
-                          </Dropdown.Item>
-                        </Dropdown.Menu>
-                      </Dropdown.Popover>
-                    </Dropdown>
+                    <div className="inline-flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openCategoryModal(doc)}
+                        aria-label={
+                          doc.category
+                            ? `Edit category for ${doc.title}`
+                            : `Set category for ${doc.title}`
+                        }
+                        title={doc.category ? "Edit category" : "Add category"}
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)]"
+                      >
+                        <Tag size={16} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openDeleteModal(doc.id)}
+                        aria-label={`Delete ${doc.title}`}
+                        title="Delete document"
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-danger-container)] hover:text-[var(--app-danger)]"
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -306,7 +281,7 @@ export function DocumentTable({
         </table>
       </div>
 
-      {/* Mobile cards */}
+      {/* Mobile cards with 3-dot actions menu */}
       <div className="flex flex-col gap-2.5 md:hidden">
         {documents.map((doc) => {
           const v = doc.activeVersion;
@@ -319,10 +294,7 @@ export function DocumentTable({
               className="flex flex-col gap-2.5 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] p-4"
             >
               <div className="flex items-start justify-between gap-2">
-                <Link
-                  href={`/documents/${doc.id}`}
-                  className="flex min-w-0 flex-1 items-center gap-2"
-                >
+                <div className="flex min-w-0 flex-1 items-center gap-2">
                   <FileText
                     size={18}
                     className={`shrink-0 ${
@@ -335,7 +307,7 @@ export function DocumentTable({
                   <span className="truncate text-sm font-medium text-[var(--app-foreground)]">
                     {doc.title}
                   </span>
-                </Link>
+                </div>
 
                 <div className="flex shrink-0 items-center gap-1">
                   <span
@@ -354,24 +326,14 @@ export function DocumentTable({
                       <Dropdown.Menu
                         aria-label="Actions"
                         onAction={(key) => {
-                          if (key === "open") {
-                            window.location.href = `/documents/${doc.id}`;
-                          }
                           if (key === "category") {
                             openCategoryModal(doc);
                           }
                           if (key === "delete") {
-                            setDeleteId(doc.id);
-                            setModalOpen(true);
+                            openDeleteModal(doc.id);
                           }
                         }}
                       >
-                        <Dropdown.Item id="open" textValue="Open">
-                          <div className="flex items-center gap-2">
-                            <Eye size={16} />
-                            Open
-                          </div>
-                        </Dropdown.Item>
                         <Dropdown.Item
                           id="category"
                           textValue={
