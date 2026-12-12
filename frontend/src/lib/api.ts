@@ -1,0 +1,367 @@
+import type {
+  User,
+  AuthResponse,
+  LoginPayload,
+  SignupPayload,
+  Document,
+  DocumentVersion,
+  Conversation,
+  ChatMessage,
+  MessageCitation,
+  UploadProgress,
+} from "@/types";
+
+// ── In-memory access token ───────────────────────────────────
+let accessToken: string | null = null;
+
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
+// ── Single-flight refresh ────────────────────────────────────
+let refreshPromise: Promise<AuthResponse | null> | null = null;
+
+async function refreshAccessToken(): Promise<AuthResponse | null> {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch("/api/auth/refresh", {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        accessToken = null;
+        return null;
+      }
+      const data = await res.json();
+      const authResponse = mapAuthResponse(data);
+      accessToken = authResponse.accessToken;
+      return authResponse;
+    } catch {
+      accessToken = null;
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+// ── Authenticated fetch wrapper ──────────────────────────────
+async function apiFetch(
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const headers = new Headers(options.headers);
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+  if (
+    !(options.body instanceof FormData) &&
+    !headers.has("Content-Type")
+  ) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  let res = await fetch(url, { ...options, headers, credentials: "include" });
+
+  if (res.status === 401 && accessToken) {
+    const refreshResult = await refreshAccessToken();
+    if (refreshResult) {
+      headers.set("Authorization", `Bearer ${refreshResult.accessToken}`);
+      res = await fetch(url, { ...options, headers, credentials: "include" });
+    }
+  }
+
+  return res;
+}
+
+async function apiJson<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const res = await apiFetch(url, options);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `Request failed (${res.status})`);
+  }
+  return res.json();
+}
+
+// ── Response mappers (snake_case → camelCase) ────────────────
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+function mapUser(raw: any): User {
+  return {
+    id: raw.user_id,
+    name: raw.full_name,
+    email: raw.email,
+    createdAt: raw.created_at,
+  };
+}
+
+function mapAuthResponse(raw: any): AuthResponse {
+  return {
+    accessToken: raw.accessToken,
+    user: mapUser(raw.user),
+  };
+}
+
+function mapDocumentVersion(raw: any): DocumentVersion {
+  return {
+    id: raw.document_version_id,
+    versionNumber: raw.version_number,
+    fileName: raw.original_file_name,
+    mimeType: raw.mime_type,
+    fileSizeBytes: raw.file_size_bytes,
+    processingStatus: raw.processing_status,
+    pageCount: raw.page_count,
+    isActive: raw.is_active,
+    createdAt: raw.created_at,
+  };
+}
+
+function mapDocument(raw: any): Document {
+  const versions: any[] = raw.DocumentVersions || raw.document_versions || [];
+  const activeVersion = versions.length > 0 ? mapDocumentVersion(versions[0]) : null;
+  return {
+    id: raw.document_id,
+    title: raw.title,
+    activeVersion,
+    createdAt: raw.created_at,
+    updatedAt: raw.updated_at,
+  };
+}
+
+function mapConversation(raw: any): Conversation {
+  return {
+    id: raw.conversation_id,
+    title: raw.title,
+    createdAt: raw.created_at,
+    updatedAt: raw.updated_at,
+  };
+}
+
+function mapCitation(raw: any): MessageCitation {
+  return {
+    id: raw.message_citation_id,
+    pageNumber: raw.page_number,
+    quotedSnippet: raw.quoted_snippet,
+  };
+}
+
+function mapMessage(raw: any): ChatMessage {
+  const citations: any[] = raw.MessageCitations || raw.message_citations || [];
+  return {
+    id: raw.message_id,
+    role: raw.role,
+    content: raw.content,
+    isRefusal: raw.is_refusal ?? false,
+    citations: citations.map(mapCitation),
+    createdAt: raw.created_at,
+  };
+}
+
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+// ── Auth API ─────────────────────────────────────────────────
+export async function login(payload: LoginPayload): Promise<AuthResponse> {
+  const data = await apiJson<any>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  const result = mapAuthResponse(data);
+  accessToken = result.accessToken;
+  return result;
+}
+
+export async function signup(payload: SignupPayload): Promise<AuthResponse> {
+  const data = await apiJson<any>("/api/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({
+      fullName: payload.name,
+      email: payload.email,
+      password: payload.password,
+    }),
+  });
+  const result = mapAuthResponse(data);
+  accessToken = result.accessToken;
+  return result;
+}
+
+export async function refresh(): Promise<AuthResponse | null> {
+  return refreshAccessToken();
+}
+
+export async function logout(): Promise<void> {
+  try {
+    await apiFetch("/api/auth/logout", { method: "POST" });
+  } finally {
+    accessToken = null;
+  }
+}
+
+export async function getMe(): Promise<User> {
+  const data = await apiJson<any>("/api/me");
+  return mapUser(data.user);
+}
+
+// ── Documents API ────────────────────────────────────────────
+export async function getDocuments(): Promise<Document[]> {
+  const data = await apiJson<any>("/api/documents");
+  return (data.documents || []).map(mapDocument);
+}
+
+export async function uploadDocument(
+  file: File,
+  onProgress: (update: UploadProgress) => void
+): Promise<{ documentId: string }> {
+  const progress: UploadProgress = {
+    fileName: file.name,
+    progress: 0,
+    status: "uploading",
+  };
+  onProgress({ ...progress });
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  // Use XMLHttpRequest for upload progress
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/documents/upload");
+    if (accessToken) {
+      xhr.setRequestHeader("Authorization", `Bearer ${accessToken}`);
+    }
+    xhr.withCredentials = true;
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) {
+        progress.progress = Math.round((e.loaded / e.total) * 100);
+        onProgress({ ...progress });
+      }
+    };
+
+    xhr.onload = () => {
+      if (xhr.status === 201 || xhr.status === 200) {
+        progress.status = "processing";
+        progress.progress = 100;
+        onProgress({ ...progress });
+
+        const data = JSON.parse(xhr.responseText);
+        progress.status = "done";
+        onProgress({ ...progress });
+        resolve({ documentId: data.document.document_id });
+      } else if (xhr.status === 401) {
+        // Try refresh and retry
+        refreshAccessToken().then((refreshResult) => {
+          if (!refreshResult) {
+            progress.status = "error";
+            progress.error = "Authentication expired";
+            onProgress({ ...progress });
+            reject(new Error("Authentication expired"));
+            return;
+          }
+          // Retry with new token
+          const retryXhr = new XMLHttpRequest();
+          retryXhr.open("POST", "/api/documents/upload");
+          retryXhr.setRequestHeader(
+            "Authorization",
+            `Bearer ${refreshResult.accessToken}`
+          );
+          retryXhr.withCredentials = true;
+          retryXhr.onload = () => {
+            if (retryXhr.status === 201 || retryXhr.status === 200) {
+              progress.status = "done";
+              progress.progress = 100;
+              onProgress({ ...progress });
+              const data = JSON.parse(retryXhr.responseText);
+              resolve({ documentId: data.document.document_id });
+            } else {
+              progress.status = "error";
+              progress.error = "Upload failed";
+              onProgress({ ...progress });
+              reject(new Error("Upload failed"));
+            }
+          };
+          retryXhr.onerror = () => {
+            progress.status = "error";
+            progress.error = "Network error";
+            onProgress({ ...progress });
+            reject(new Error("Network error"));
+          };
+          retryXhr.send(formData);
+        });
+      } else {
+        let msg = "Upload failed";
+        try {
+          msg = JSON.parse(xhr.responseText).message || msg;
+        } catch { /* ignore */ }
+        progress.status = "error";
+        progress.error = msg;
+        onProgress({ ...progress });
+        reject(new Error(msg));
+      }
+    };
+
+    xhr.onerror = () => {
+      progress.status = "error";
+      progress.error = "Network error";
+      onProgress({ ...progress });
+      reject(new Error("Network error"));
+    };
+
+    xhr.send(formData);
+  });
+}
+
+export async function deleteDocument(documentId: string): Promise<void> {
+  await apiJson("/api/documents/delete", {
+    method: "POST",
+    body: JSON.stringify({ document_id: documentId }),
+  });
+}
+
+// ── Chat API ─────────────────────────────────────────────────
+export async function getConversations(): Promise<Conversation[]> {
+  const data = await apiJson<any>("/api/conversations");
+  return (data.conversations || []).map(mapConversation);
+}
+
+export async function createConversation(
+  title?: string
+): Promise<Conversation> {
+  const data = await apiJson<any>("/api/chat/create", {
+    method: "POST",
+    body: JSON.stringify({ title }),
+  });
+  return mapConversation(data.conversation);
+}
+
+export async function getConversationHistory(
+  conversationId: string
+): Promise<{ conversation: Conversation; messages: ChatMessage[] }> {
+  const data = await apiJson<any>("/api/chat/history", {
+    method: "POST",
+    body: JSON.stringify({ conversation_id: conversationId }),
+  });
+  return {
+    conversation: mapConversation(data.conversation),
+    messages: (data.messages || []).map(mapMessage),
+  };
+}
+
+export function getChatStreamUrl(): string {
+  return "/api/chat/message";
+}
+
+export const MAX_FILE_SIZE = 50 * 1024 * 1024;
+export const ALLOWED_FILE_TYPES = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+];
+export const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".txt"];
