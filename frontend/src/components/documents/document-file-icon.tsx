@@ -41,29 +41,25 @@ const FILE_TYPE_META: Record<
     badge: string;
     label: string;
     containerClass: string;
-    badgeClass: string;
   }
 > = {
   pdf: {
     badge: "PDF",
     label: "PDF document",
     containerClass:
-      "border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300",
-    badgeClass: "text-red-700 dark:text-red-300",
+      "border-[var(--app-file-pdf-border)] bg-[var(--app-file-pdf-bg)] text-[var(--app-file-pdf-fg)]",
   },
   docx: {
     badge: "DOC",
     label: "Word document",
     containerClass:
-      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300",
-    badgeClass: "text-blue-700 dark:text-blue-300",
+      "border-[var(--app-file-docx-border)] bg-[var(--app-file-docx-bg)] text-[var(--app-file-docx-fg)]",
   },
   md: {
     badge: "MD",
     label: "Markdown document",
     containerClass:
-      "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900/60 dark:bg-violet-950/50 dark:text-violet-300",
-    badgeClass: "text-violet-700 dark:text-violet-300",
+      "border-[var(--app-file-md-border)] bg-[var(--app-file-md-bg)] text-[var(--app-file-md-fg)]",
   },
 };
 
@@ -91,7 +87,7 @@ export function DocumentFileIcon({
         className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] ${
           isFailed
             ? "text-[var(--app-danger)]"
-            : "text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
+            : "text-[var(--app-primary)]"
         }`}
       >
         <FileText size={14} />
@@ -112,7 +108,7 @@ export function DocumentFileIcon({
           : meta.containerClass
       }`}
     >
-      <span className={isFailed ? "" : meta.badgeClass}>{meta.badge}</span>
+      {meta.badge}
     </span>
   );
 }
