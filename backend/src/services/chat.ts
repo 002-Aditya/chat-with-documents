@@ -1,11 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { env } from "../config/env.js";
+import { getChatModel, streamText } from "./llm.js";
 import { Conversation, Message, MessageCitation } from "../models/index.js";
 import { searchChunks, type RetrievedChunk } from "./retrieval.js";
 import { NotFoundError } from "../utils/errors.js";
 import type { Response } from "express";
-
-const anthropic = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 
 const SYSTEM_PROMPT = `You are a helpful document assistant. Answer the user's question based ONLY on the provided document context.
 
@@ -84,7 +81,7 @@ export async function streamAnswer(
     (m) => ({ role: m.role, content: m.content })
   );
 
-  // Build the messages for Claude
+  // Build the messages for the LLM
   const messages: Array<{ role: "user" | "assistant"; content: string }> = [
     ...historyMessages.slice(0, -1), // exclude the latest user message, we add it with context
     {
@@ -105,23 +102,16 @@ export async function streamAnswer(
   let isRefusal = false;
 
   try {
-    const stream = anthropic.messages.stream({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 2048,
+    const result = streamText({
+      model: getChatModel(),
       system: SYSTEM_PROMPT,
       messages,
+      maxTokens: 2048,
     });
 
-    for await (const event of stream) {
-      if (
-        event.type === "content_block_delta" &&
-        event.delta.type === "text_delta"
-      ) {
-        const text = event.delta.text;
-        fullAnswer += text;
-        // Write as plain text chunks (AI SDK data stream protocol)
-        res.write(`0:${JSON.stringify(text)}\n`);
-      }
+    for await (const chunk of result.textStream) {
+      fullAnswer += chunk;
+      res.write(`0:${JSON.stringify(chunk)}\n`);
     }
 
     // Detect refusal
