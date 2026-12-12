@@ -22,33 +22,53 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
-// ── Single-flight refresh ────────────────────────────────────
+// ── Single-flight refresh with 429 backoff ───────────────────
 let refreshPromise: Promise<AuthResponse | null> | null = null;
+
+const MAX_REFRESH_RETRIES = 3;
+const BACKOFF_BASE_MS = 1000;
+const BACKOFF_CAP_MS = 30_000;
+
+async function doRefresh(attempt: number): Promise<AuthResponse | null> {
+  const res = await fetch("/api/auth/refresh", {
+    method: "POST",
+    credentials: "include",
+  });
+
+  if (res.ok) {
+    const data = await res.json();
+    const authResponse = mapAuthResponse(data);
+    accessToken = authResponse.accessToken;
+    return authResponse;
+  }
+
+  // 429 — rate limited. Back off and retry; do NOT clear the session.
+  if (res.status === 429 && attempt < MAX_REFRESH_RETRIES) {
+    const retryAfter = res.headers.get("Retry-After");
+    let waitMs: number;
+    if (retryAfter && !Number.isNaN(Number(retryAfter))) {
+      waitMs = Math.min(Number(retryAfter) * 1000, BACKOFF_CAP_MS);
+    } else {
+      waitMs = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_CAP_MS);
+    }
+    await new Promise((r) => setTimeout(r, waitMs));
+    return doRefresh(attempt + 1);
+  }
+
+  // 401 or other non-recoverable error — session is truly gone
+  accessToken = null;
+  return null;
+}
 
 async function refreshAccessToken(): Promise<AuthResponse | null> {
   if (refreshPromise) return refreshPromise;
 
-  refreshPromise = (async () => {
-    try {
-      const res = await fetch("/api/auth/refresh", {
-        method: "POST",
-        credentials: "include",
-      });
-      if (!res.ok) {
-        accessToken = null;
-        return null;
-      }
-      const data = await res.json();
-      const authResponse = mapAuthResponse(data);
-      accessToken = authResponse.accessToken;
-      return authResponse;
-    } catch {
-      accessToken = null;
-      return null;
-    } finally {
-      refreshPromise = null;
-    }
-  })();
+  refreshPromise = doRefresh(0).catch(() => {
+    accessToken = null;
+    return null;
+  }).finally(() => {
+    refreshPromise = null;
+  });
 
   return refreshPromise;
 }
