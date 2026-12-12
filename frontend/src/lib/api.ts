@@ -176,6 +176,7 @@ function mapDocument(raw: any): Document {
   return {
     id: raw.document_id,
     title: raw.title,
+    category: raw.category ?? null,
     activeVersion,
     createdAt: raw.created_at,
     updatedAt: raw.updated_at,
@@ -261,9 +262,15 @@ export async function getDocuments(): Promise<Document[]> {
   return (data.documents || []).map(mapDocument);
 }
 
+export async function getCategories(): Promise<string[]> {
+  const data = await apiJson<any>("/api/categories");
+  return data.categories || [];
+}
+
 export async function uploadDocument(
   file: File,
-  onProgress: (update: UploadProgress) => void
+  onProgress: (update: UploadProgress) => void,
+  category?: string
 ): Promise<{ documentId: string }> {
   const progress: UploadProgress = {
     fileName: file.name,
@@ -274,6 +281,9 @@ export async function uploadDocument(
 
   const formData = new FormData();
   formData.append("file", file);
+  if (category) {
+    formData.append("category", category);
+  }
 
   // Use XMLHttpRequest for upload progress
   return new Promise((resolve, reject) => {

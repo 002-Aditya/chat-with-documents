@@ -124,7 +124,8 @@ function chunkPages(pages: ParsedPage[]): Array<{ content: string; pageNumber: n
 
 export async function processUpload(
   userId: string,
-  file: Express.Multer.File
+  file: Express.Multer.File,
+  category?: string
 ): Promise<{ document: Document; version: DocumentVersion }> {
   const { originalname, mimetype, buffer, size } = file;
 
@@ -147,7 +148,10 @@ export async function processUpload(
 
   try {
     if (!doc) {
-      doc = await Document.create({ user_id: userId, title }, { transaction });
+      doc = await Document.create({ user_id: userId, title, category: category || null }, { transaction });
+    } else if (category && doc.category !== category) {
+      doc.category = category;
+      await doc.save({ transaction });
     }
 
     // Determine version number

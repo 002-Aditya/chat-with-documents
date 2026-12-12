@@ -2,9 +2,10 @@
 
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { ProgressBar, Chip } from "@heroui/react";
-import { Upload, FileText, AlertCircle, CheckCircle } from "lucide-react";
-import { uploadDocument, MAX_FILE_SIZE, ALLOWED_EXTENSIONS } from "@/lib/api";
+import { ProgressBar, Chip, InputGroup } from "@heroui/react";
+import { Upload, FileText, AlertCircle, CheckCircle, Tag } from "lucide-react";
+import { uploadDocument, getCategories, MAX_FILE_SIZE, ALLOWED_EXTENSIONS } from "@/lib/api";
+import { useQuery } from "@tanstack/react-query";
 import type { UploadProgress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
 
@@ -15,7 +16,13 @@ interface Props {
 export function UploadDropzone({ onUploadComplete }: Props) {
   const [uploads, setUploads] = useState<UploadProgress[]>([]);
   const [isUploading, setIsUploading] = useState(false);
+  const [category, setCategory] = useState("");
   const { success, error } = useToast();
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: getCategories,
+  });
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -35,10 +42,14 @@ export function UploadDropzone({ onUploadComplete }: Props) {
       // Upload files sequentially (backend accepts one at a time)
       for (let i = 0; i < acceptedFiles.length; i++) {
         try {
-          await uploadDocument(acceptedFiles[i], (update) => {
-            progresses[i] = update;
-            setUploads([...progresses]);
-          });
+          await uploadDocument(
+            acceptedFiles[i],
+            (update) => {
+              progresses[i] = update;
+              setUploads([...progresses]);
+            },
+            category.trim() || undefined
+          );
           succeeded++;
         } catch {
           failed++;
@@ -54,9 +65,10 @@ export function UploadDropzone({ onUploadComplete }: Props) {
 
       onUploadComplete();
       setIsUploading(false);
+      setCategory("");
       setTimeout(() => setUploads([]), 3000);
     },
-    [onUploadComplete, success, error]
+    [onUploadComplete, success, error, category]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -101,6 +113,27 @@ export function UploadDropzone({ onUploadComplete }: Props) {
             {ALLOWED_EXTENSIONS.join(", ")} up to 50MB each
           </p>
         </div>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Tag size={16} className="shrink-0 text-[var(--app-secondary)]" />
+        <InputGroup className="max-w-xs">
+          <InputGroup.Input
+            value={category}
+            onChange={(e) => setCategory((e.target as HTMLInputElement).value)}
+            placeholder="Category (optional)"
+            aria-label="Category"
+            disabled={isUploading}
+            list="category-suggestions"
+          />
+        </InputGroup>
+        {categories.length > 0 && (
+          <datalist id="category-suggestions">
+            {categories.map((cat) => (
+              <option key={cat} value={cat} />
+            ))}
+          </datalist>
+        )}
       </div>
 
       {uploads.length > 0 && (

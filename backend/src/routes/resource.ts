@@ -45,6 +45,19 @@ router.get("/:resource", authenticate, async (req: Request, res: Response, next:
         res.json({ documents: docs });
         return;
       }
+      case "categories": {
+        const rows = await Document.findAll({
+          where: { user_id: userId },
+          attributes: [[sequelize.fn("DISTINCT", sequelize.col("category")), "category"]],
+          raw: true,
+        });
+        const categories = rows
+          .map((r: any) => r.category)
+          .filter((c: string | null): c is string => !!c)
+          .sort();
+        res.json({ categories });
+        return;
+      }
       case "conversations": {
         const convos = await Conversation.findAll({
           where: {

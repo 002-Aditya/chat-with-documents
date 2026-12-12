@@ -40,6 +40,7 @@ export interface DocumentVersion {
 export interface Document {
   id: string;
   title: string;
+  category: string | null;
   activeVersion: DocumentVersion | null;
   createdAt: string;
   updatedAt: string;

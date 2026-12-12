@@ -33,11 +33,13 @@ router.post(
           if (!req.file) {
             throw new BadRequestError("No file provided");
           }
-          const { document, version } = await processUpload(userId, req.file);
+          const category = typeof req.body?.category === "string" ? req.body.category.trim() : undefined;
+          const { document, version } = await processUpload(userId, req.file, category || undefined);
           res.status(201).json({
             document: {
               document_id: document.document_id,
               title: document.title,
+              category: document.category,
             },
             version: {
               document_version_id: version.document_version_id,

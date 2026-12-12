@@ -5,6 +5,7 @@ export class Document extends Model<InferAttributes<Document>, InferCreationAttr
   declare document_id: CreationOptional<string>;
   declare user_id: string;
   declare title: string;
+  declare category: CreationOptional<string | null>;
   declare current_version_id: CreationOptional<string | null>;
   declare created_at: CreationOptional<Date>;
   declare updated_at: CreationOptional<Date>;
@@ -26,6 +27,10 @@ Document.init(
     title: {
       type: DataTypes.STRING(500),
       allowNull: false,
+    },
+    category: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
     },
     current_version_id: {
       type: DataTypes.UUID,
