@@ -1,0 +1,101 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MessageItem } from "@/components/chat/message-item";
+
+const mockToastSuccess = vi.fn();
+const mockToastError = vi.fn();
+
+vi.mock("@/hooks/use-auth", () => ({
+  useAuth: () => ({ user: { id: "u1", name: "Prateek Kumar", email: "p@example.com", createdAt: "" } }),
+}));
+
+vi.mock("@/hooks/use-toast", () => ({
+  useToast: () => ({
+    success: mockToastSuccess,
+    error: mockToastError,
+    warning: vi.fn(),
+    info: vi.fn(),
+  }),
+}));
+
+describe("MessageItem copy button", () => {
+  const writeText = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    writeText.mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+  });
+
+  it("copies assistant response without citation markers from the icon button", async () => {
+    render(
+      <MessageItem
+        message={{
+          id: "m1",
+          role: "assistant",
+          content: "AWS Cost Explorer tracks usage [1].\nBudgets alert on thresholds [2].",
+          isRefusal: false,
+          citations: [],
+          createdAt: "",
+        }}
+      />
+    );
+
+    const copyBtn = screen.getByRole("button", { name: /copy answer/i });
+    expect(copyBtn.textContent).toBe("");
+    fireEvent.click(copyBtn);
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(
+        "AWS Cost Explorer tracks usage.\nBudgets alert on thresholds."
+      );
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Successfully copied to clipboard"
+      );
+      expect(screen.getByRole("button", { name: /copied/i })).toBeInTheDocument();
+    });
+  });
+
+  it("does not render a copy button on user messages", () => {
+    render(
+      <MessageItem
+        message={{
+          id: "m2",
+          role: "user",
+          content: "Describe billing services.",
+          isRefusal: false,
+          citations: [],
+          createdAt: "",
+        }}
+      />
+    );
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows an error toast when clipboard copy fails", async () => {
+    writeText.mockRejectedValue(new Error("Clipboard denied"));
+
+    render(
+      <MessageItem
+        message={{
+          id: "m3",
+          role: "assistant",
+          content: "Answer text",
+          isRefusal: false,
+          citations: [],
+          createdAt: "",
+        }}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /copy answer/i }));
+
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith("Failed to copy message");
+    });
+  });
+});
