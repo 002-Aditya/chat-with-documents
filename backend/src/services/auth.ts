@@ -78,6 +78,12 @@ export async function login(email: string, password: string, userAgent?: string)
   };
 }
 
+// Grace window: if a rotated token is reused within this window,
+// return the replacement token's result instead of revoking everything.
+// This prevents race conditions (e.g. concurrent refresh calls, page load
+// + a stale tab both trying to refresh at the same time).
+const ROTATION_GRACE_MS = 30_000; // 30 seconds
+
 export async function refresh(rawToken: string, userAgent?: string): Promise<AuthResult> {
   const tokenHash = hashToken(rawToken);
 
@@ -85,8 +91,31 @@ export async function refresh(rawToken: string, userAgent?: string): Promise<Aut
 
   if (!existing) throw new UnauthorizedError("Invalid refresh token");
 
-  // If this token was already revoked, it's being reused — revoke the whole chain
+  // If this token was recently revoked (within grace window), serve
+  // the replacement token instead of treating it as reuse.
   if (existing.revoked_at) {
+    const age = Date.now() - existing.revoked_at.getTime();
+    if (age < ROTATION_GRACE_MS && existing.replaced_by_token_id) {
+      // Find the replacement and return a new access token for the same user
+      const user = await User.findByPk(existing.user_id);
+      if (!user) throw new UnauthorizedError("User not found");
+      const accessToken = signAccessToken(user);
+      // Return the same replacement refresh token (the cookie already has it
+      // from the first successful refresh, so the client stays in sync).
+      const replacement = await RefreshToken.findByPk(existing.replaced_by_token_id);
+      if (replacement && !replacement.revoked_at) {
+        // We can't return the raw token from the DB (it's hashed), but the
+        // cookie already has the new one from the first request. Just return
+        // a fresh access token — the refresh cookie is already correct.
+        return {
+          accessToken,
+          refreshToken: rawToken, // client will re-set the same cookie
+          user: { userId: user.user_id, fullName: user.full_name, email: user.email },
+        };
+      }
+    }
+
+    // Outside grace window — real reuse, revoke the whole chain
     await RefreshToken.update(
       { revoked_at: new Date() },
       { where: { user_id: existing.user_id, revoked_at: null } }
