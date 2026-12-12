@@ -1,8 +1,10 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlertCircle, Check, Copy } from "lucide-react";
 import type { ChatMessage } from "@/types";
 import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
 
 interface Props {
   message: ChatMessage;
@@ -14,6 +16,82 @@ function getInitials(name?: string): string {
   if (parts.length === 0) return "Y";
   if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
+function formatCopyText(content: string): string {
+  return content.replace(/ ?\[\d+\]/g, "").trim();
+}
+
+async function writeToClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  // Fallback for non-HTTPS or legacy browser contexts without navigator.clipboard
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const ok = document.execCommand("copy");
+  document.body.removeChild(textarea);
+  if (!ok) {
+    throw new Error("Copy command failed");
+  }
+}
+
+function CopyButton({
+  text,
+  className = "",
+}: {
+  text: string;
+  className?: string;
+}) {
+  const { success: toastSuccess, error: toastError } = useToast();
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  async function handleCopy() {
+    if (!text) return;
+    try {
+      await writeToClipboard(text);
+      setCopied(true);
+      toastSuccess("Successfully copied to clipboard");
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toastError("Failed to copy message");
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleCopy()}
+      aria-label={copied ? "Copied" : "Copy answer"}
+      title={copied ? "Copied" : "Copy answer"}
+      className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors duration-120 ${
+        copied
+          ? "text-[var(--app-primary)]"
+          : "text-[var(--app-secondary)] hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)]"
+      } ${className}`}
+    >
+      {copied ? (
+        <Check size={14} aria-hidden="true" />
+      ) : (
+        <Copy size={14} aria-hidden="true" />
+      )}
+    </button>
+  );
 }
 
 function renderContent(content: string, isUser: boolean) {
@@ -46,6 +124,7 @@ function renderContent(content: string, isUser: boolean) {
 export function MessageItem({ message }: Props) {
   const { user } = useAuth();
   const isUser = message.role === "user";
+  const copyText = formatCopyText(message.content);
 
   if (isUser) {
     return (
@@ -67,20 +146,29 @@ export function MessageItem({ message }: Props) {
       </div>
 
       <article
-        className={`flex-1 rounded-2xl border p-4 sm:p-6 ${
+        className={`relative flex-1 rounded-2xl border p-4 sm:p-6 ${
           message.isRefusal
             ? "border-[var(--app-warning)]/40 bg-[var(--app-warning-container)] text-[var(--app-on-warning-container)]"
             : "border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-foreground)]"
         }`}
       >
-        {message.isRefusal && (
-          <div className="mb-2 flex items-center gap-2 font-medium">
-            <AlertCircle size={16} aria-hidden="true" />
-            <span className="text-sm">Not found in your documents</span>
-          </div>
+        {copyText && (
+          <CopyButton
+            text={copyText}
+            className="absolute right-3 top-3 sm:right-4 sm:top-4"
+          />
         )}
 
-        {renderContent(message.content, false)}
+        <div className={copyText ? "pr-8" : ""}>
+          {message.isRefusal && (
+            <div className="mb-2 flex items-center gap-2 font-medium">
+              <AlertCircle size={16} aria-hidden="true" />
+              <span className="text-sm">Not found in your documents</span>
+            </div>
+          )}
+
+          {renderContent(message.content, false)}
+        </div>
       </article>
     </div>
   );
