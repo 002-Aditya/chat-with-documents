@@ -5,6 +5,7 @@ import { AlertCircle, Check, Copy, RotateCcw } from "lucide-react";
 import type { ChatMessage } from "@/types";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { InstantTooltip } from "@/components/ui/instant-tooltip";
 
 interface Props {
   message: ChatMessage;
@@ -102,23 +103,28 @@ function CopyButton({
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => void handleCopy()}
-      aria-label={copied ? "Copied" : "Copy answer"}
-      title={copied ? "Copied" : "Copy answer"}
-      className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors duration-120 ${
-        copied
-          ? "text-[var(--app-primary)]"
-          : "text-[var(--app-secondary)] hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)]"
-      } ${className}`}
+    <InstantTooltip
+      content={copied ? "Copied!" : "Copy answer"}
+      align="end"
+      wrapperClassName={className}
     >
-      {copied ? (
-        <Check size={14} aria-hidden="true" />
-      ) : (
-        <Copy size={14} aria-hidden="true" />
-      )}
-    </button>
+      <button
+        type="button"
+        onClick={() => void handleCopy()}
+        aria-label={copied ? "Copied" : "Copy answer"}
+        className={`inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors duration-120 ${
+          copied
+            ? "text-[var(--app-primary)]"
+            : "text-[var(--app-secondary)] hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)]"
+        }`}
+      >
+        {copied ? (
+          <Check size={14} aria-hidden="true" />
+        ) : (
+          <Copy size={14} aria-hidden="true" />
+        )}
+      </button>
+    </InstantTooltip>
   );
 }
 

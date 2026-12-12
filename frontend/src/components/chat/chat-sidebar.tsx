@@ -6,6 +6,7 @@ import { Button, Drawer, Skeleton, useOverlayState } from "@heroui/react";
 import { Plus, Menu, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getConversations } from "@/lib/api";
+import { InstantTooltip } from "@/components/ui/instant-tooltip";
 
 interface Props {
   isMobile: boolean;
@@ -60,14 +61,16 @@ export function ChatSidebar({ isMobile }: Props) {
       <>
         <div className="flex items-center justify-between gap-2 border-b border-[var(--app-outline-variant)] bg-[var(--app-background)] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={drawerState.open}
-              aria-label="Open chat history"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-foreground)]"
-            >
-              <Menu size={16} aria-hidden="true" />
-            </button>
+            <InstantTooltip content="Chat history" placement="bottom" align="start">
+              <button
+                type="button"
+                onClick={drawerState.open}
+                aria-label="Open chat history"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-foreground)]"
+              >
+                <Menu size={16} aria-hidden="true" />
+              </button>
+            </InstantTooltip>
             <span className="truncate font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
               {activeConv?.title ?? "New chat"}
             </span>
@@ -114,13 +117,15 @@ export function ChatSidebar({ isMobile }: Props) {
         <h2 className="font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
           Chats
         </h2>
-        <Link
-          href="/chat"
-          aria-label="New chat"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] text-[var(--app-foreground)] transition-opacity duration-120 hover:opacity-85"
-        >
-          <Plus size={17} aria-hidden="true" />
-        </Link>
+        <InstantTooltip content="New chat" placement="bottom" align="end">
+          <Link
+            href="/chat"
+            aria-label="New chat"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] text-[var(--app-foreground)] transition-opacity duration-120 hover:opacity-85"
+          >
+            <Plus size={17} aria-hidden="true" />
+          </Link>
+        </InstantTooltip>
       </div>
 
       <div className="flex-1 overflow-y-auto">{conversationList}</div>

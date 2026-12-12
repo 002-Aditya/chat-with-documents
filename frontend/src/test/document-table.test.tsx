@@ -4,12 +4,14 @@ import { DocumentTable } from "@/components/documents/document-table";
 import type { Document } from "@/types";
 
 const mockDeleteDocument = vi.fn();
+const mockDownloadDocument = vi.fn();
 const mockUpdateDocumentCategory = vi.fn();
 const mockSuccess = vi.fn();
 const mockError = vi.fn();
 
 vi.mock("@/lib/api", () => ({
   deleteDocument: (...args: unknown[]) => mockDeleteDocument(...args),
+  downloadDocument: (...args: unknown[]) => mockDownloadDocument(...args),
   updateDocumentCategory: (...args: unknown[]) =>
     mockUpdateDocumentCategory(...args),
 }));
@@ -46,6 +48,7 @@ describe("DocumentTable actions and modals", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDeleteDocument.mockResolvedValue(undefined);
+    mockDownloadDocument.mockResolvedValue(undefined);
     mockUpdateDocumentCategory.mockResolvedValue({
       documentId: sampleDocs[0].id,
       category: "Finance",
@@ -64,7 +67,9 @@ describe("DocumentTable actions and modals", () => {
 
     fireEvent.click(screen.getByLabelText("Delete Quarterly Report"));
 
-    const heading = await screen.findByText("Delete document");
+    const heading = await screen.findByRole("heading", {
+      name: "Delete document",
+    });
     expect(heading).toBeVisible();
 
     const backdrop = document.querySelector('[data-slot="modal-backdrop"]');
@@ -98,11 +103,13 @@ describe("DocumentTable actions and modals", () => {
 
     fireEvent.click(screen.getByLabelText("Delete Quarterly Report"));
 
-    await screen.findByText("Delete document");
+    await screen.findByRole("heading", { name: "Delete document" });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => {
-      expect(screen.queryByText("Delete document")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Delete document" })
+      ).not.toBeInTheDocument();
     });
     expect(mockDeleteDocument).not.toHaveBeenCalled();
     expect(onRefresh).not.toHaveBeenCalled();
@@ -219,5 +226,47 @@ describe("DocumentTable actions and modals", () => {
     expect(container.querySelector('[data-file-type="pdf"]')).toHaveTextContent("PDF");
     expect(container.querySelector('[data-file-type="docx"]')).toHaveTextContent("DOC");
     expect(container.querySelector('[data-file-type="md"]')).toHaveTextContent("MD");
+  });
+
+  it("downloads a document from the Action column and renders instant tooltips", async () => {
+    render(
+      <DocumentTable
+        documents={sampleDocs}
+        isLoading={false}
+        onRefresh={vi.fn()}
+      />
+    );
+
+    const tooltips = screen.getAllByRole("tooltip", { hidden: true });
+    expect(tooltips.some((t) => t.textContent === "Download document")).toBe(true);
+    expect(tooltips.some((t) => t.textContent === "Add category")).toBe(true);
+    expect(tooltips.some((t) => t.textContent === "Delete document")).toBe(true);
+
+    fireEvent.click(screen.getByLabelText("Download Quarterly Report"));
+
+    await waitFor(() => {
+      expect(mockDownloadDocument).toHaveBeenCalledWith(
+        sampleDocs[0].id,
+        "report.pdf"
+      );
+    });
+  });
+
+  it("shows an error toast when downloading fails", async () => {
+    mockDownloadDocument.mockRejectedValueOnce(new Error("Download error"));
+
+    render(
+      <DocumentTable
+        documents={sampleDocs}
+        isLoading={false}
+        onRefresh={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Download Quarterly Report"));
+
+    await waitFor(() => {
+      expect(mockError).toHaveBeenCalledWith("Failed to download document");
+    });
   });
 });
