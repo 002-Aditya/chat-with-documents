@@ -7,6 +7,7 @@ import { MessageSquare } from "lucide-react";
 import { createConversation } from "@/lib/api";
 import { setPendingMessage } from "@/lib/pending-message";
 import { ChatComposer } from "@/components/chat/chat-composer";
+import { ChatCategorySelector } from "@/components/chat/chat-category-selector";
 
 const SUGGESTED_PROMPTS = [
   {
@@ -23,6 +24,7 @@ export function NewChatContent() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [inputValue, setInputValue] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [creating, setCreating] = useState(false);
 
   async function startChatWithText(rawText: string) {
@@ -31,7 +33,7 @@ export function NewChatContent() {
     setCreating(true);
     try {
       const conversation = await createConversation(text.slice(0, 100));
-      setPendingMessage(text);
+      setPendingMessage(text, selectedCategory || null);
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
       router.push(`/chat/${conversation.id}`);
     } catch {
@@ -46,6 +48,12 @@ export function NewChatContent() {
 
   return (
     <div className="flex h-full flex-col justify-between">
+      <ChatCategorySelector
+        value={selectedCategory}
+        onChange={setSelectedCategory}
+        disabled={creating}
+      />
+
       <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8">
         <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 text-center">
           <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-primary)] dark:text-[var(--app-foreground)]">
@@ -57,7 +65,9 @@ export function NewChatContent() {
               Start a conversation
             </h1>
             <p className="text-sm text-[var(--app-secondary)]">
-              Ask questions across your indexed documents.
+              {selectedCategory
+                ? `Searching documents in "${selectedCategory}".`
+                : "Ask questions across all your indexed documents."}
             </p>
           </div>
 
