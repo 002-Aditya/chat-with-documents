@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button, Drawer, Skeleton } from "@heroui/react";
 import { Plus, MessageSquare, Menu, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { getConversations } from "@/lib/api";
-import type { Conversation } from "@/types";
 import { useOverlayState } from "@heroui/react";
 
 interface Props {
@@ -15,16 +14,12 @@ interface Props {
 
 export function ChatSidebar({ isMobile }: Props) {
   const pathname = usePathname();
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [loading, setLoading] = useState(true);
   const drawerState = useOverlayState();
 
-  useEffect(() => {
-    getConversations()
-      .then(setConversations)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: conversations = [], isLoading: loading } = useQuery({
+    queryKey: ["conversations"],
+    queryFn: getConversations,
+  });
 
   const sidebarContent = (
     <div className="flex h-full flex-col">

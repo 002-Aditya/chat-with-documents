@@ -1,16 +1,19 @@
 "use client";
 
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
+import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { Skeleton } from "@heroui/react";
+import { useQuery } from "@tanstack/react-query";
 import { getConversationHistory, getChatStreamUrl, getAccessToken } from "@/lib/api";
+import { consumePendingMessage } from "@/lib/pending-message";
 import type { ChatMessage, MessageCitation } from "@/types";
 import { MessageItem } from "@/components/chat/message-item";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { SourcePanel } from "@/components/chat/source-panel";
-import { ErrorState } from "@/components/states/error-state";
+import { MessageSquare } from "lucide-react";
 
 function getMessageText(msg: { parts: Array<{ type: string; text?: string }> }): string {
   return (
@@ -23,46 +26,55 @@ function getMessageText(msg: { parts: Array<{ type: string; text?: string }> }):
 
 export function ChatDetailContent() {
   const params = useParams();
-  const searchParams = useSearchParams();
   const chatId = params.id as string;
-  const initialQuestion = searchParams.get("q");
-  const [history, setHistory] = useState<ChatMessage[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selectedCitation, setSelectedCitation] = useState<MessageCitation | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sentInitialRef = useRef(false);
 
-  const { messages, sendMessage, status, stop } = useChat({
+  // Fetch history with TanStack Query — deduplicated and cached per chatId
+  const {
+    data: historyData,
+    isLoading: loading,
+    error: historyError,
+  } = useQuery({
+    queryKey: ["conversation-history", chatId],
+    queryFn: () => getConversationHistory(chatId),
+  });
+
+  const history: ChatMessage[] = historyData?.messages ?? [];
+  const notFound = historyError?.message?.includes("not found") || historyError?.message?.includes("Not found");
+
+  const { messages, sendMessage, status, stop, setMessages } = useChat({
     id: chatId,
     transport: new DefaultChatTransport({
       api: getChatStreamUrl(),
       headers: () => {
         const token = getAccessToken();
-        return token ? { Authorization: `Bearer ${token}` } : {} as Record<string, string>;
+        return token ? { Authorization: `Bearer ${token}` } : ({} as Record<string, string>);
       },
       body: { conversation_id: chatId },
     }),
   });
 
+  // Reset streaming messages when chatId changes (BUG-08)
   useEffect(() => {
-    getConversationHistory(chatId)
-      .then(({ messages: msgs }) => {
-        setHistory(msgs);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"))
-      .finally(() => setLoading(false));
-  }, [chatId]);
+    setMessages([]);
+    sentInitialRef.current = false;
+    setSelectedCitation(null);
+  }, [chatId, setMessages]);
 
-  // Send initial question if navigated from new chat
+  // Send the pending message (from new-chat) once history loads
   useEffect(() => {
-    if (!loading && initialQuestion && !sentInitialRef.current && history.length === 0) {
-      sentInitialRef.current = true;
-      sendMessage({ text: initialQuestion });
+    if (!loading && !sentInitialRef.current && history.length === 0) {
+      const pending = consumePendingMessage();
+      if (pending) {
+        sentInitialRef.current = true;
+        sendMessage({ text: pending });
+      }
     }
-  }, [loading, initialQuestion, history.length, sendMessage]);
+  }, [loading, history.length, sendMessage]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -93,10 +105,33 @@ export function ChatDetailContent() {
     );
   }
 
-  if (error) {
+  // BUG-08: Unknown or foreign conversation id
+  if (notFound) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-4 text-center">
+        <MessageSquare size={48} className="text-[var(--app-secondary)]" />
+        <h2 className="font-[family-name:var(--font-heading)] text-xl font-semibold">
+          Conversation not found
+        </h2>
+        <p className="text-sm text-[var(--app-secondary)]">
+          This conversation doesn&apos;t exist or you don&apos;t have access to it.
+        </p>
+        <Link
+          href="/chat"
+          className="rounded-lg bg-[var(--app-primary)] px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
+        >
+          Start a new chat
+        </Link>
+      </div>
+    );
+  }
+
+  if (historyError) {
     return (
       <div className="flex flex-1 items-center justify-center p-4">
-        <ErrorState message={error} />
+        <p className="text-[var(--app-danger)]">
+          {historyError instanceof Error ? historyError.message : "Failed to load conversation"}
+        </p>
       </div>
     );
   }

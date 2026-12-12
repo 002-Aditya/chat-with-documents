@@ -1,42 +1,33 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { InputGroup } from "@heroui/react";
 import { Search, FileText } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { getDocuments } from "@/lib/api";
-import type { Document } from "@/types";
 import { DocumentTable } from "@/components/documents/document-table";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
 import { EmptyState } from "@/components/states/empty-state";
 import { ErrorState } from "@/components/states/error-state";
 
 export function DocumentsPageContent() {
-  const [docs, setDocs] = useState<Document[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
-  const fetchDocs = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const result = await getDocuments();
-      setDocs(result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load documents");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchDocs();
-  }, [fetchDocs]);
+  const {
+    data: docs = [],
+    isLoading: loading,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["documents"],
+    queryFn: getDocuments,
+  });
 
   const filteredDocs = search
-    ? docs.filter((d) =>
-        d.title.toLowerCase().includes(search.toLowerCase()) ||
-        d.activeVersion?.fileName.toLowerCase().includes(search.toLowerCase())
+    ? docs.filter(
+        (d) =>
+          d.title.toLowerCase().includes(search.toLowerCase()) ||
+          d.activeVersion?.fileName.toLowerCase().includes(search.toLowerCase())
       )
     : docs;
 
@@ -48,7 +39,7 @@ export function DocumentsPageContent() {
         </h1>
       </div>
 
-      <UploadDropzone onUploadComplete={fetchDocs} />
+      <UploadDropzone onUploadComplete={() => refetch()} />
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <InputGroup className="sm:max-w-xs">
@@ -66,7 +57,10 @@ export function DocumentsPageContent() {
 
       <div className="mt-6">
         {error ? (
-          <ErrorState message={error} onRetry={fetchDocs} />
+          <ErrorState
+            message={error instanceof Error ? error.message : "Failed to load documents"}
+            onRetry={() => refetch()}
+          />
         ) : !loading && filteredDocs.length === 0 ? (
           <EmptyState
             icon={<FileText size={48} />}
@@ -77,7 +71,7 @@ export function DocumentsPageContent() {
           <DocumentTable
             documents={filteredDocs}
             isLoading={loading}
-            onRefresh={fetchDocs}
+            onRefresh={() => refetch()}
           />
         )}
       </div>
