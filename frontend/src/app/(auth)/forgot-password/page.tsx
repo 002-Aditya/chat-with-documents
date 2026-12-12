@@ -15,7 +15,10 @@ import {
   Spinner,
 } from "@heroui/react";
 import { Mail, ArrowLeft, CheckCircle } from "lucide-react";
-import { forgotPassword } from "@/lib/api/auth";
+// forgotPassword is not yet implemented in the backend
+async function forgotPassword(_email: string): Promise<void> {
+  await new Promise((r) => setTimeout(r, 500));
+}
 
 const schema = z.object({
   email: z.email("Please enter a valid email"),

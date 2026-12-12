@@ -67,8 +67,7 @@ export function Header() {
                   onAction={(key) => {
                     if (key === "settings") router.push("/settings");
                     if (key === "logout") {
-                      signOut();
-                      router.push("/login");
+                      signOut().then(() => router.push("/login"));
                     }
                   }}
                 >

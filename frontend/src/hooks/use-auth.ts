@@ -1,28 +1,71 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  type ReactNode,
+} from "react";
+import React from "react";
 import type { User } from "@/types";
-import { getStoredAuth, clearAuth } from "@/lib/api/auth";
+import { refresh, logout as apiLogout, setAccessToken } from "@/lib/api";
 
-export function useAuth() {
+interface AuthContextValue {
+  user: User | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  setUser: (user: User | null) => void;
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue>({
+  user: null,
+  loading: true,
+  isAuthenticated: false,
+  setUser: () => {},
+  signOut: async () => {},
+});
+
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = getStoredAuth();
-    setUser(stored?.user ?? null);
-    setLoading(false);
+    refresh()
+      .then((result) => {
+        setUser(result?.user ?? null);
+      })
+      .catch(() => {
+        setUser(null);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
-  const refreshUser = useCallback(() => {
-    const stored = getStoredAuth();
-    setUser(stored?.user ?? null);
-  }, []);
-
-  const signOut = useCallback(() => {
-    clearAuth();
+  const signOut = useCallback(async () => {
+    await apiLogout();
+    setAccessToken(null);
     setUser(null);
   }, []);
 
-  return { user, loading, isAuthenticated: !!user, refreshUser, signOut };
+  return React.createElement(
+    AuthContext.Provider,
+    {
+      value: {
+        user,
+        loading,
+        isAuthenticated: !!user,
+        setUser,
+        signOut,
+      },
+    },
+    children
+  );
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
 }
