@@ -118,10 +118,13 @@ export function UploadDropzone({ onUploadComplete }: Props) {
       <div className="flex items-center gap-2">
         <Tag size={16} className="shrink-0 text-[var(--app-secondary)]" />
         <InputGroup className="max-w-xs">
+          <InputGroup.Prefix>
+            <span className="text-xs text-[var(--app-secondary)]">Category</span>
+          </InputGroup.Prefix>
           <InputGroup.Input
             value={category}
             onChange={(e) => setCategory((e.target as HTMLInputElement).value)}
-            placeholder="Category (optional)"
+            placeholder="e.g. Finance, Legal..."
             aria-label="Category"
             disabled={isUploading}
             list="category-suggestions"
