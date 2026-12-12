@@ -3,7 +3,6 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
-  ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "../config/env.js";
@@ -35,11 +34,9 @@ const BUCKET = env.R2_BUCKET_NAME;
 
 export function buildStorageKey(
   userId: string,
-  documentId: string,
-  versionId: string,
   fileName: string
 ): string {
-  return `users/${userId}/documents/${documentId}/versions/${versionId}/${fileName}`;
+  return `${userId}/${fileName}`;
 }
 
 export async function putObject(
@@ -109,32 +106,3 @@ export async function deleteObject(key: string): Promise<void> {
   );
 }
 
-export async function deletePrefix(prefix: string): Promise<void> {
-  if (useLocal) {
-    const dirPath = path.join(LOCAL_STORAGE_DIR, prefix);
-    await fs.rm(dirPath, { recursive: true, force: true });
-    return;
-  }
-
-  let continuationToken: string | undefined;
-
-  do {
-    const listing = await s3!.send(
-      new ListObjectsV2Command({
-        Bucket: BUCKET,
-        Prefix: prefix,
-        ContinuationToken: continuationToken,
-      })
-    );
-
-    if (listing.Contents) {
-      await Promise.all(
-        listing.Contents.map((obj) =>
-          obj.Key ? deleteObject(obj.Key) : Promise.resolve()
-        )
-      );
-    }
-
-    continuationToken = listing.NextContinuationToken;
-  } while (continuationToken);
-}

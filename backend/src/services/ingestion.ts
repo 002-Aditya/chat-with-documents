@@ -186,8 +186,8 @@ export async function processUpload(
       { transaction }
     );
 
-    // Upload to R2
-    const storageKey = buildStorageKey(userId, doc.document_id, version.document_version_id, originalname);
+    // Upload to R2 — key is {userId}/{fileName}
+    const storageKey = buildStorageKey(userId, originalname);
     await putObject(storageKey, buffer, mimetype);
 
     version.storage_key = storageKey;
