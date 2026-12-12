@@ -96,10 +96,10 @@ async function apiJson<T>(url: string, options: RequestInit = {}): Promise<T> {
 
 function mapUser(raw: any): User {
   return {
-    id: raw.user_id,
-    name: raw.full_name,
+    id: raw.user_id ?? raw.userId,
+    name: raw.full_name ?? raw.fullName,
     email: raw.email,
-    createdAt: raw.created_at,
+    createdAt: raw.created_at ?? raw.createdAt ?? new Date().toISOString(),
   };
 }
 
