@@ -51,6 +51,19 @@
   --app-danger-container: #ffedeb;
   --app-on-danger-container: #410005;
 
+  /* File type badges */
+  --app-file-pdf-bg: #fee2e2;
+  --app-file-pdf-fg: #b91c1c;
+  --app-file-pdf-border: #fca5a5;
+
+  --app-file-docx-bg: #dbeafe;
+  --app-file-docx-fg: #1d4ed8;
+  --app-file-docx-border: #93c5fd;
+
+  --app-file-md-bg: #ede9fe;
+  --app-file-md-fg: #6d28d9;
+  --app-file-md-border: #c4b5fd;
+
   /* HeroUI overrides */
   --background: var(--app-background);
   --foreground: var(--app-foreground);
@@ -118,6 +131,19 @@
   --app-danger-foreground: #410005;
   --app-danger-container: #68000d;
   --app-on-danger-container: #ffdad7;
+
+  /* File type badges */
+  --app-file-pdf-bg: #450a0a;
+  --app-file-pdf-fg: #fca5a5;
+  --app-file-pdf-border: #991b1b;
+
+  --app-file-docx-bg: #172554;
+  --app-file-docx-fg: #93c5fd;
+  --app-file-docx-border: #1e40af;
+
+  --app-file-md-bg: #2e1065;
+  --app-file-md-fg: #c4b5fd;
+  --app-file-md-border: #5b21b6;
 
   /* HeroUI overrides */
   --background: var(--app-background);
