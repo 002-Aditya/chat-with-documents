@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import multer from "multer";
 import { AppError } from "../utils/errors.js";
 import { ZodError } from "zod";
 
@@ -24,6 +25,20 @@ export function errorHandler(
         message: "Validation failed",
         code: "VALIDATION_ERROR",
         details: err.flatten().fieldErrors,
+      },
+    });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "File exceeds 10 MB limit"
+        : err.message;
+    res.status(400).json({
+      error: {
+        message,
+        code: "BAD_REQUEST",
       },
     });
     return;

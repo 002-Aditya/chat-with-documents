@@ -14,7 +14,7 @@ const ALLOWED_MIME_TYPES = [
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB
+export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const CHUNK_SIZE = 500; // tokens (approximate by words)
 const CHUNK_OVERLAP = 50;
 
@@ -132,7 +132,7 @@ export async function processUpload(
     throw new BadRequestError(`Unsupported file type: ${mimetype}`);
   }
   if (size > MAX_FILE_SIZE) {
-    throw new BadRequestError("File exceeds 50 MB limit");
+    throw new BadRequestError("File exceeds 10 MB limit");
   }
 
   const checksum = crypto.createHash("sha256").update(buffer).digest("hex");
