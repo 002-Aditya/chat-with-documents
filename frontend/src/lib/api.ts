@@ -262,6 +262,21 @@ export async function logout(): Promise<void> {
   }
 }
 
+export async function sendOtp(email: string): Promise<{ expirySeconds: number }> {
+  return apiJson("/api/auth/send-otp", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword(email: string, otp: string, newPassword: string): Promise<void> {
+  await apiJson("/api/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, otp, newPassword }),
+  });
+  accessToken = null;
+}
+
 export async function getMe(): Promise<User> {
   const data = await apiJson<any>("/api/me");
   return mapUser(data.user);
