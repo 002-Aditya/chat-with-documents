@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { consumePendingMessage } from "@/lib/pending-message";
 import type { ChatMessage } from "@/types";
-import { MessageItem } from "@/components/chat/message-item";
+import { MessageItem, isRefusalResponse } from "@/components/chat/message-item";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatCategorySelector } from "@/components/chat/chat-category-selector";
 import { AlertCircle, MessageSquare, RotateCcw } from "lucide-react";
@@ -231,7 +231,8 @@ export function ChatDetailContent() {
                   id: msg.id,
                   role: msg.role as "user" | "assistant",
                   content,
-                  isRefusal: false,
+                  isRefusal:
+                    msg.role === "assistant" && !isBusy && isRefusalResponse(content),
                   citations: [],
                   createdAt: new Date().toISOString(),
                 }}

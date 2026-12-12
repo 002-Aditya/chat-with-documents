@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Tag } from "lucide-react";
 import { getCategories, getDocuments } from "@/lib/api";
 import { CategorySelect } from "@/components/documents/category-select";
+import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
 
 interface Props {
   value: string;
@@ -37,6 +38,7 @@ export function ChatCategorySelector({ value, onChange, disabled }: Props) {
         <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--app-secondary)]">
           <Tag size={14} aria-hidden="true" />
           <span className="hidden sm:inline">Category</span>
+          <CategoryInfoTooltip />
         </span>
 
         <CategorySelect
