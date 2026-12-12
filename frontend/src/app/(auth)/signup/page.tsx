@@ -16,7 +16,8 @@ import {
   Spinner,
 } from "@heroui/react";
 import { Mail, Lock, User, Eye, EyeOff, CheckCircle } from "lucide-react";
-import { signup } from "@/lib/api/auth";
+import { signup } from "@/lib/api";
+import { useAuth } from "@/hooks/use-auth";
 
 const schema = z
   .object({
@@ -34,6 +35,7 @@ type FormData = z.infer<typeof schema>;
 
 export default function SignupPage() {
   const router = useRouter();
+  const { setUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -49,7 +51,8 @@ export default function SignupPage() {
   async function onSubmit(data: FormData) {
     setServerError("");
     try {
-      await signup({ name: data.name, email: data.email, password: data.password });
+      const result = await signup({ name: data.name, email: data.email, password: data.password });
+      setUser(result.user);
       setSuccess(true);
       setTimeout(() => router.push("/documents"), 1500);
     } catch (err) {
