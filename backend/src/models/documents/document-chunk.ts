@@ -3,8 +3,8 @@ import { sequelize } from "../../config/database.js";
 
 export type ContentType = "text" | "table";
 
-// Embedding dimension for the model we use (bge-small-en-v1.5 = 384)
-export const EMBEDDING_DIM = 384;
+// Embedding dimension for the model we use (Gemini text-embedding-004 = 768)
+export const EMBEDDING_DIM = 768;
 
 export class DocumentChunk extends Model<InferAttributes<DocumentChunk>, InferCreationAttributes<DocumentChunk>> {
   declare document_chunk_id: CreationOptional<string>;
