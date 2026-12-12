@@ -5,7 +5,6 @@ import { Button, Dropdown, Modal, Skeleton } from "@heroui/react";
 import {
   MoreVertical,
   Trash2,
-  FileText,
   AlertTriangle,
   Tag,
   Plus,
@@ -14,6 +13,7 @@ import type { Document } from "@/types";
 import { deleteDocument, updateDocumentCategory } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
+import { DocumentFileIcon } from "@/components/documents/document-file-icon";
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -160,14 +160,11 @@ export function DocumentTable({
                 >
                   <td className="px-6 py-3.5">
                     <div className="flex items-center gap-2.5 text-sm font-normal text-[var(--app-foreground)]">
-                      <FileText
-                        size={17}
-                        className={`shrink-0 ${
-                          status === "failed"
-                            ? "text-[var(--app-danger)]"
-                            : "text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
-                        }`}
-                        aria-hidden="true"
+                      <DocumentFileIcon
+                        fileName={doc.activeVersion?.fileName}
+                        mimeType={doc.activeVersion?.mimeType}
+                        title={doc.title}
+                        isFailed={status === "failed"}
                       />
                       <span className="truncate">{doc.title}</span>
                     </div>
@@ -242,14 +239,11 @@ export function DocumentTable({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <FileText
-                    size={18}
-                    className={`shrink-0 ${
-                      status === "failed"
-                        ? "text-[var(--app-danger)]"
-                        : "text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
-                    }`}
-                    aria-hidden="true"
+                  <DocumentFileIcon
+                    fileName={doc.activeVersion?.fileName}
+                    mimeType={doc.activeVersion?.mimeType}
+                    title={doc.title}
+                    isFailed={status === "failed"}
                   />
                   <span className="truncate text-sm font-medium text-[var(--app-foreground)]">
                     {doc.title}

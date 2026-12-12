@@ -179,4 +179,45 @@ describe("DocumentTable actions and modals", () => {
     expect(await screen.findByText("Delete")).toBeInTheDocument();
     expect(screen.queryByText("Open")).not.toBeInTheDocument();
   });
+
+  it("renders separate file icons for .pdf, .docx, and .md documents", () => {
+    const multiTypeDocs: Document[] = [
+      sampleDocs[0],
+      {
+        ...sampleDocs[0],
+        id: "33333333-3333-4333-8333-333333333333",
+        title: "Architecture Spec",
+        activeVersion: {
+          ...sampleDocs[0].activeVersion!,
+          id: "44444444-4444-4444-8444-444444444444",
+          fileName: "spec.docx",
+          mimeType:
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        },
+      },
+      {
+        ...sampleDocs[0],
+        id: "55555555-5555-4555-8555-555555555555",
+        title: "README Notes",
+        activeVersion: {
+          ...sampleDocs[0].activeVersion!,
+          id: "66666666-6666-4666-8666-666666666666",
+          fileName: "README.md",
+          mimeType: "text/markdown",
+        },
+      },
+    ];
+
+    const { container } = render(
+      <DocumentTable
+        documents={multiTypeDocs}
+        isLoading={false}
+        onRefresh={vi.fn()}
+      />
+    );
+
+    expect(container.querySelector('[data-file-type="pdf"]')).toHaveTextContent("PDF");
+    expect(container.querySelector('[data-file-type="docx"]')).toHaveTextContent("DOC");
+    expect(container.querySelector('[data-file-type="md"]')).toHaveTextContent("MD");
+  });
 });
