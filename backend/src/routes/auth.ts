@@ -1,0 +1,87 @@
+import { Router, type Request, type Response, type NextFunction } from "express";
+import { z } from "zod";
+import { authRateLimit } from "../middleware/rate-limit.js";
+import * as authService from "../services/auth.js";
+import { BadRequestError } from "../utils/errors.js";
+
+const router = Router();
+
+const signupSchema = z.object({
+  fullName: z.string().min(2).max(255),
+  email: z.string().email(),
+  password: z.string().min(8).max(128),
+});
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+const REFRESH_COOKIE = "refresh_token";
+const REFRESH_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+
+function setRefreshCookie(res: Response, token: string) {
+  res.cookie(REFRESH_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: REFRESH_MAX_AGE,
+    path: "/",
+  });
+}
+
+function clearRefreshCookie(res: Response) {
+  res.clearCookie(REFRESH_COOKIE, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+  });
+}
+
+router.post("/:action", authRateLimit, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const userAgent = req.headers["user-agent"];
+
+    switch (req.params.action) {
+      case "signup": {
+        const body = signupSchema.parse(req.body);
+        const result = await authService.signup(body.fullName, body.email, body.password, userAgent);
+        setRefreshCookie(res, result.refreshToken);
+        res.status(201).json({ accessToken: result.accessToken, user: result.user });
+        return;
+      }
+      case "login": {
+        const body = loginSchema.parse(req.body);
+        const result = await authService.login(body.email, body.password, userAgent);
+        setRefreshCookie(res, result.refreshToken);
+        res.json({ accessToken: result.accessToken, user: result.user });
+        return;
+      }
+      case "refresh": {
+        const rawToken = req.cookies[REFRESH_COOKIE];
+        if (!rawToken) {
+          next(new BadRequestError("No refresh token"));
+          return;
+        }
+        const result = await authService.refresh(rawToken, userAgent);
+        setRefreshCookie(res, result.refreshToken);
+        res.json({ accessToken: result.accessToken, user: result.user });
+        return;
+      }
+      case "logout": {
+        const rawToken = req.cookies[REFRESH_COOKIE];
+        if (rawToken) await authService.logout(rawToken);
+        clearRefreshCookie(res);
+        res.json({ message: "Logged out" });
+        return;
+      }
+      default:
+        next(new BadRequestError(`Unknown action: ${req.params.action}`));
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;
