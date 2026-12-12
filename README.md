@@ -150,7 +150,45 @@ backend/src/
     chat/          # Conversation, Message, MessageCitation
   middleware/      # authenticate, error-handler, rate-limit, validate
   routes/          # auth, resource, documents, chat
-  services/        # auth, storage (R2), ingestion, embedding, retrieval, llm, chat, purge
+  services/        # auth, storage (R2 or local), ingestion, embedding, retrieval, llm, chat, purge
   utils/           # error classes
   server.ts        # Express app entry point
 ```
+
+---
+
+## Deploy
+
+**Production build:**
+
+```bash
+# Backend
+cd backend
+npm run build
+NODE_ENV=production npm start   # runs dist/server.js
+
+# Frontend
+cd frontend
+npm run build
+npm start                       # next start on port 3000
+```
+
+The frontend proxies `/api/*` to the backend via Next.js rewrites.
+In production use a reverse proxy (nginx, Cloudflare Tunnel, etc.) and set
+`BACKEND_URL`, `FRONTEND_URL`, and `NODE_ENV=production` so HSTS and
+secure cookies are enabled.
+
+---
+
+## Design Trade-offs
+
+- **`:action` route pattern** — The API uses `POST /api/chat/:action` and
+  `POST /api/documents/:action` instead of REST-style verbs. This keeps the
+  route count low (4 route files) at the cost of a less standard URL scheme.
+  `POST /api/documents/delete` is intentional and stays as-is.
+- **Local storage fallback** — When R2 credentials are empty the backend
+  writes uploaded files to `.local-storage/` on disk. Fine for development,
+  not suitable for production.
+- **Rate limiter key** — Auth endpoints are limited to 30 requests per
+  15-minute window. For `/api/auth/login` the key is IP + email to avoid one
+  user locking out everyone behind a shared IP.
