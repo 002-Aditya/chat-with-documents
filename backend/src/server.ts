@@ -9,6 +9,7 @@ import authRoutes from "./routes/auth.js";
 import resourceRoutes from "./routes/resource.js";
 import documentRoutes from "./routes/documents.js";
 import chatRoutes from "./routes/chat.js";
+import { startPurgeScheduler } from "./services/purge.js";
 
 const app = express();
 
@@ -35,6 +36,8 @@ app.use(errorHandler);
 async function start() {
   await bootstrapDatabase();
   await setupVectorColumn();
+
+  startPurgeScheduler();
 
   app.listen(env.PORT, () => {
     console.log(`Server running on port ${env.PORT}`);
