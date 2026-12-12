@@ -5,13 +5,14 @@ import * as authService from "../services/auth.js";
 import { generateOtp, verifyOtp } from "../services/otp.js";
 import { sendOtpEmail } from "../services/mail.js";
 import { BadRequestError } from "../utils/errors.js";
+import { strongPasswordSchema } from "../utils/password.js";
 
 const router = Router();
 
 const signupSchema = z.object({
   fullName: z.string().min(2).max(255),
   email: z.string().email(),
-  password: z.string().min(8).max(128),
+  password: strongPasswordSchema,
 });
 
 const loginSchema = z.object({
@@ -26,7 +27,7 @@ const sendOtpSchema = z.object({
 const resetPasswordSchema = z.object({
   email: z.string().email(),
   otp: z.string().length(6),
-  newPassword: z.string().min(8).max(128),
+  newPassword: strongPasswordSchema,
 });
 
 const REFRESH_COOKIE = "refresh_token";

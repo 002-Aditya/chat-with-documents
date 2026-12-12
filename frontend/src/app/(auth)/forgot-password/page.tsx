@@ -9,14 +9,19 @@ import { z } from "zod/v4";
 import { Spinner } from "@heroui/react";
 import { Mail, ArrowLeft, Lock, AlertCircle, CheckCircle } from "lucide-react";
 import { sendOtp, resetPassword } from "@/lib/api";
+import {
+  isPasswordValid,
+  PASSWORD_POLICY_MESSAGE,
+} from "@/lib/password-policy";
+import { PasswordRequirements } from "@/components/auth/password-requirements";
 
 const emailSchema = z.object({
   email: z.email("Please enter a valid email"),
 });
 
 const resetSchema = z.object({
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
-  confirmPassword: z.string().min(8),
+  newPassword: z.string().refine(isPasswordValid, PASSWORD_POLICY_MESSAGE),
+  confirmPassword: z.string(),
 }).refine((d) => d.newPassword === d.confirmPassword, {
   message: "Passwords do not match",
   path: ["confirmPassword"],
@@ -238,6 +243,7 @@ export default function ForgotPasswordPage() {
               {resetForm.formState.errors.newPassword && (
                 <span className="text-xs text-[var(--app-danger)]">{resetForm.formState.errors.newPassword.message}</span>
               )}
+              <PasswordRequirements password={resetForm.watch("newPassword") ?? ""} />
             </label>
 
             <label className="flex flex-col gap-1">

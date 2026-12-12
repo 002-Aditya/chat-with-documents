@@ -7,6 +7,11 @@ import { Sun, Moon, Monitor, KeyRound, AlertCircle, CheckCircle } from "lucide-r
 import { useAuth } from "@/hooks/use-auth";
 import { sendOtp, resetPassword } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import {
+  isPasswordValid,
+  PASSWORD_POLICY_MESSAGE,
+} from "@/lib/password-policy";
+import { PasswordRequirements } from "@/components/auth/password-requirements";
 
 export default function SettingsPage() {
   const { user } = useAuth();
@@ -190,8 +195,8 @@ function ResetPasswordSection({ email }: { email?: string }) {
   async function handleReset() {
     if (!email) return;
     setError("");
-    if (newPassword.length < 8) {
-      setError("Password must be at least 8 characters");
+    if (!isPasswordValid(newPassword)) {
+      setError(PASSWORD_POLICY_MESSAGE);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -260,9 +265,10 @@ function ResetPasswordSection({ email }: { email?: string }) {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password (min. 8 characters)"
+              placeholder="New password"
               className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-background)] py-2.5 px-3.5 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)]"
             />
+            <PasswordRequirements password={newPassword} />
             <input
               type="password"
               value={confirmPassword}
@@ -275,7 +281,7 @@ function ResetPasswordSection({ email }: { email?: string }) {
           <div className="flex items-center gap-3">
             <button
               onClick={handleReset}
-              disabled={otp.length < OTP_LENGTH || newPassword.length < 8 || loading}
+              disabled={otp.length < OTP_LENGTH || !isPasswordValid(newPassword) || loading}
               className="inline-flex items-center gap-2 rounded-full bg-[var(--app-primary)] px-5 py-2 text-sm font-medium text-[var(--app-primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? <Spinner size="sm" /> : "Confirm"}
