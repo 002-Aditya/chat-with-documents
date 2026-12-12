@@ -12,7 +12,7 @@ export interface RetrievedChunk {
 }
 
 const TOP_K = 8;
-const MIN_SIMILARITY = 0.35;
+const MIN_SIMILARITY = 0.2;
 
 export async function searchChunks(
   userId: string,

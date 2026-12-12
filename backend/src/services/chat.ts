@@ -8,11 +8,11 @@ import type { Response } from "express";
 const SYSTEM_PROMPT = `You are a helpful document assistant. Answer the user's question based ONLY on the provided document context.
 
 Rules:
-- Cite your sources using [n] notation where n is the source number.
-- If the context doesn't contain enough information to answer, say so clearly. Do NOT guess or make up information.
-- When citing, include the document name and page number.
-- If the user asks what documents they have or what they can ask about, summarize the available context.
-- Keep answers clear, concise, and well-structured.`;
+- Use the document context to give thorough, well-structured answers.
+- If the user asks for an overview, summary, or what their documents contain, provide a comprehensive summary of ALL the context provided — cover every document mentioned.
+- If the context doesn't contain enough information to answer a specific question, say so clearly. Do NOT guess or make up information.
+- Keep answers clear, well-organized, and use bullet points or sections when summarizing multiple documents.
+- Be helpful and informative. When you have context, use it fully.`;
 
 function buildContextBlock(chunks: RetrievedChunk[]): string {
   if (chunks.length === 0) return "No relevant document content found.";
@@ -74,8 +74,17 @@ export async function streamAnswer(
     content: userMessage,
   });
 
+  // Detect broad queries (overviews, summaries, "what documents do I have")
+  const broadPatterns = [
+    /overview/i, /summar/i, /what.*document/i, /all.*document/i,
+    /what.*uploaded/i, /what.*have/i, /main\s*point/i, /key\s*point/i,
+    /tell me about/i, /what('s| is) in my/i,
+  ];
+  const isBroadQuery = broadPatterns.some((p) => p.test(userMessage));
+  const topK = isBroadQuery ? 20 : undefined;
+
   // Retrieve relevant chunks (optionally scoped to a document category)
-  const chunks = await searchChunks(userId, userMessage, undefined, category);
+  const chunks = await searchChunks(userId, userMessage, topK, category);
   const contextBlock = buildContextBlock(chunks);
   const isWeak = chunks.length === 0;
 
@@ -132,7 +141,7 @@ export async function streamAnswer(
       model: getChatModel(),
       system: SYSTEM_PROMPT,
       messages,
-      maxTokens: 2048,
+      maxTokens: isBroadQuery ? 4096 : 2048,
     });
 
     // Iterate fullStream rather than textStream so provider stream errors aren't silently dropped
