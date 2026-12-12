@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, type FormEvent } from "react";
 import Link from "next/link";
 import { Button, Dropdown, Modal, Skeleton } from "@heroui/react";
 import {
@@ -12,9 +12,11 @@ import {
   CheckCircle,
   RefreshCw,
   AlertCircle,
+  Tag,
+  Plus,
 } from "lucide-react";
 import type { Document, ProcessingStatus } from "@/types";
-import { deleteDocument } from "@/lib/api";
+import { deleteDocument, updateDocumentCategory } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 const statusStyleMap: Record<
@@ -61,13 +63,55 @@ interface Props {
   documents: Document[];
   isLoading: boolean;
   onRefresh: () => void;
+  availableCategories?: string[];
 }
 
-export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
+export function DocumentTable({
+  documents,
+  isLoading,
+  onRefresh,
+  availableCategories,
+}: Props) {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+
+  const [categoryDoc, setCategoryDoc] = useState<Document | null>(null);
+  const [categoryInput, setCategoryInput] = useState("");
+  const [savingCategory, setSavingCategory] = useState(false);
+
   const { success, error } = useToast();
+
+  const knownCategories = useMemo(() => {
+    const set = new Set<string>(availableCategories ?? []);
+    for (const d of documents) {
+      if (d.category) set.add(d.category);
+    }
+    return Array.from(set).sort();
+  }, [availableCategories, documents]);
+
+  function openCategoryModal(doc: Document) {
+    setCategoryDoc(doc);
+    setCategoryInput(doc.category ?? "");
+  }
+
+  async function handleSaveCategory(e: FormEvent) {
+    e.preventDefault();
+    if (!categoryDoc || savingCategory) return;
+    setSavingCategory(true);
+    const trimmed = categoryInput.trim();
+    try {
+      await updateDocumentCategory(categoryDoc.id, trimmed || null);
+      success(trimmed ? "Category updated" : "Category removed");
+      onRefresh();
+      setCategoryDoc(null);
+      setCategoryInput("");
+    } catch {
+      error("Failed to update category");
+    } finally {
+      setSavingCategory(false);
+    }
+  }
 
   async function handleDelete() {
     if (!deleteId) return;
@@ -99,7 +143,10 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
     <>
       {/* Desktop table */}
       <div className="hidden w-full overflow-x-auto rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] md:block">
-        <table className="w-full border-collapse text-left" aria-label="Documents">
+        <table
+          className="w-full border-collapse text-left"
+          aria-label="Documents"
+        >
           <thead>
             <tr className="border-b border-[var(--app-outline-variant)] bg-[var(--app-surface-container)]/50 dark:bg-[var(--app-background)]/60">
               <th
@@ -165,13 +212,24 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                   </td>
                   <td className="px-4 py-3.5">
                     {doc.category ? (
-                      <span className="inline-flex items-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-secondary)] dark:text-[var(--app-foreground)]">
+                      <button
+                        type="button"
+                        onClick={() => openCategoryModal(doc)}
+                        aria-label={`Edit category for ${doc.title}`}
+                        className="inline-flex cursor-pointer items-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-secondary)] transition-colors hover:border-[var(--app-primary)] hover:text-[var(--app-foreground)] dark:text-[var(--app-foreground)]"
+                      >
                         {doc.category}
-                      </span>
+                      </button>
                     ) : (
-                      <span className="text-xs text-[var(--app-secondary)]">
-                        —
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openCategoryModal(doc)}
+                        aria-label={`Add category for ${doc.title}`}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-[var(--app-outline-variant)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-secondary)] transition-colors hover:border-[var(--app-primary)] hover:text-[var(--app-foreground)]"
+                      >
+                        <Plus size={12} aria-hidden="true" />
+                        Add category
+                      </button>
                     )}
                   </td>
                   <td className="px-4 py-3.5">
@@ -201,6 +259,9 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                         <Dropdown.Menu
                           aria-label="Actions"
                           onAction={(key) => {
+                            if (key === "category") {
+                              openCategoryModal(doc);
+                            }
                             if (key === "delete") {
                               setDeleteId(doc.id);
                               setModalOpen(true);
@@ -215,6 +276,17 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                             <div className="flex items-center gap-2">
                               <Eye size={16} />
                               Open
+                            </div>
+                          </Dropdown.Item>
+                          <Dropdown.Item
+                            id="category"
+                            textValue={
+                              doc.category ? "Edit category" : "Add category"
+                            }
+                          >
+                            <div className="flex items-center gap-2">
+                              <Tag size={16} />
+                              {doc.category ? "Edit category" : "Add category"}
                             </div>
                           </Dropdown.Item>
                           <Dropdown.Item id="delete" textValue="Delete">
@@ -285,6 +357,9 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                           if (key === "open") {
                             window.location.href = `/documents/${doc.id}`;
                           }
+                          if (key === "category") {
+                            openCategoryModal(doc);
+                          }
                           if (key === "delete") {
                             setDeleteId(doc.id);
                             setModalOpen(true);
@@ -295,6 +370,17 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                           <div className="flex items-center gap-2">
                             <Eye size={16} />
                             Open
+                          </div>
+                        </Dropdown.Item>
+                        <Dropdown.Item
+                          id="category"
+                          textValue={
+                            doc.category ? "Edit category" : "Add category"
+                          }
+                        >
+                          <div className="flex items-center gap-2">
+                            <Tag size={16} />
+                            {doc.category ? "Edit category" : "Add category"}
                           </div>
                         </Dropdown.Item>
                         <Dropdown.Item id="delete" textValue="Delete">
@@ -311,11 +397,22 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
 
               <div className="flex items-center justify-between text-xs text-[var(--app-secondary)]">
                 {doc.category ? (
-                  <span className="rounded-full border border-[var(--app-outline-variant)] px-2 py-0.5 text-xs font-medium">
+                  <button
+                    type="button"
+                    onClick={() => openCategoryModal(doc)}
+                    className="rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-foreground)]"
+                  >
                     {doc.category}
-                  </span>
+                  </button>
                 ) : (
-                  <span className="truncate">{v?.fileName ?? "—"}</span>
+                  <button
+                    type="button"
+                    onClick={() => openCategoryModal(doc)}
+                    className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--app-outline-variant)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-secondary)]"
+                  >
+                    <Plus size={11} aria-hidden="true" />
+                    Add category
+                  </button>
                 )}
                 <span className="tabular-nums">{formatDate(doc.createdAt)}</span>
               </div>
@@ -323,6 +420,105 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
           );
         })}
       </div>
+
+      {/* Category edit modal */}
+      <Modal
+        isOpen={!!categoryDoc}
+        onOpenChange={(open) => {
+          if (savingCategory) return;
+          if (!open) {
+            setCategoryDoc(null);
+            setCategoryInput("");
+          }
+        }}
+      >
+        <Modal.Backdrop isDismissable={!savingCategory}>
+          <Modal.Container>
+            <Modal.Dialog>
+              <form onSubmit={handleSaveCategory}>
+                <Modal.Header>
+                  <div className="flex items-center gap-2">
+                    <Tag
+                      size={18}
+                      className="text-[var(--app-primary)] dark:text-[var(--app-foreground)]"
+                    />
+                    <Modal.Heading>
+                      {categoryDoc?.category ? "Edit category" : "Add category"}
+                    </Modal.Heading>
+                  </div>
+                </Modal.Header>
+                <Modal.Body>
+                  <div className="flex flex-col gap-3">
+                    <p className="text-sm text-[var(--app-secondary)]">
+                      Set a category for{" "}
+                      <strong className="font-medium text-[var(--app-foreground)]">
+                        {categoryDoc?.title}
+                      </strong>
+                      .
+                    </p>
+                    <input
+                      type="text"
+                      value={categoryInput}
+                      onChange={(e) => setCategoryInput(e.target.value)}
+                      placeholder="e.g. Finance, Engineering, Legal..."
+                      aria-label="Document category"
+                      maxLength={100}
+                      autoFocus
+                      className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-background)] px-3.5 py-2 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)]"
+                    />
+                    {knownCategories.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {knownCategories.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setCategoryInput(cat)}
+                            className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                              categoryInput.trim() === cat
+                                ? "border-[var(--app-primary)] bg-[var(--app-primary)] text-[var(--app-primary-foreground)]"
+                                : "border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] text-[var(--app-foreground)]"
+                            }`}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </Modal.Body>
+                <Modal.Footer>
+                  {categoryDoc?.category && (
+                    <Button
+                      variant="ghost"
+                      onPress={() => setCategoryInput("")}
+                      isDisabled={savingCategory || !categoryInput}
+                    >
+                      Clear
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    onPress={() => {
+                      setCategoryDoc(null);
+                      setCategoryInput("");
+                    }}
+                    isDisabled={savingCategory}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    isDisabled={savingCategory}
+                  >
+                    {savingCategory ? "Saving..." : "Save category"}
+                  </Button>
+                </Modal.Footer>
+              </form>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
+      </Modal>
 
       {/* Delete confirmation modal */}
       <Modal
