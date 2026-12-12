@@ -6,6 +6,10 @@ const isProd = process.env.NODE_ENV === "production";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Long-running RAG SSE streams (e.g. local Ollama) can exceed Next.js's 30s default
+    proxyTimeout: 300_000,
+  },
   turbopack: {
     rules: {
       "*.css": {

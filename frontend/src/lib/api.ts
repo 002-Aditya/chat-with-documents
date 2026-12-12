@@ -102,6 +102,17 @@ async function apiFetch(
   return res;
 }
 
+/**
+ * Fetch wrapper with Bearer token injection and automatic 401 token refresh
+ * for streaming endpoints (such as DefaultChatTransport) that bypass apiJson.
+ */
+export function authorizedFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<Response> {
+  return apiFetch(typeof input === "string" ? input : input.toString(), init);
+}
+
 const FRIENDLY_CODES: Record<string, string> = {
   RATE_LIMITED: "Too many attempts. Please try again later.",
   UNAUTHORIZED: "Invalid email or password.",
