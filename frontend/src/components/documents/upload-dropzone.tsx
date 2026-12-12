@@ -20,6 +20,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UploadProgress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
+import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
 
 interface Props {
   onUploadComplete: () => void;
@@ -102,20 +103,23 @@ export function UploadDropzone({ onUploadComplete }: Props) {
     <div className="flex flex-col gap-3">
       {/* Category selection before upload */}
       <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-4 py-2.5">
-        <label
-          htmlFor="upload-category"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--app-foreground)]"
-        >
-          <Tag
-            size={14}
-            className="text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
-            aria-hidden="true"
-          />
-          Category
-          <span className="font-normal text-[var(--app-secondary)]">
-            (optional)
-          </span>
-        </label>
+        <div className="inline-flex items-center gap-1">
+          <label
+            htmlFor="upload-category"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--app-foreground)]"
+          >
+            <Tag
+              size={14}
+              className="text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
+              aria-hidden="true"
+            />
+            Category
+            <span className="font-normal text-[var(--app-secondary)]">
+              (optional)
+            </span>
+          </label>
+          <CategoryInfoTooltip />
+        </div>
 
         <div className="relative flex flex-1 items-center sm:max-w-xs">
           <input
