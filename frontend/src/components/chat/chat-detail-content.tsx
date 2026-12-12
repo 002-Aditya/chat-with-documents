@@ -9,10 +9,9 @@ import { Skeleton } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { getConversationHistory, getChatStreamUrl, getAccessToken, ApiError } from "@/lib/api";
 import { consumePendingMessage } from "@/lib/pending-message";
-import type { ChatMessage, MessageCitation } from "@/types";
+import type { ChatMessage } from "@/types";
 import { MessageItem } from "@/components/chat/message-item";
 import { ChatComposer } from "@/components/chat/chat-composer";
-import { SourcePanel } from "@/components/chat/source-panel";
 import { MessageSquare } from "lucide-react";
 
 function getMessageText(msg: { parts: Array<{ type: string; text?: string }> }): string {
@@ -27,8 +26,6 @@ function getMessageText(msg: { parts: Array<{ type: string; text?: string }> }):
 export function ChatDetailContent() {
   const params = useParams();
   const chatId = params.id as string;
-  const [selectedCitation, setSelectedCitation] = useState<MessageCitation | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sentInitialRef = useRef(false);
@@ -70,7 +67,6 @@ export function ChatDetailContent() {
   useEffect(() => {
     setMessages([]);
     sentInitialRef.current = false;
-    setSelectedCitation(null);
   }, [chatId, setMessages]);
 
   // Send the pending message (from new-chat) once history loads
@@ -83,14 +79,6 @@ export function ChatDetailContent() {
       }
     }
   }, [loading, history.length, sendMessage]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    setIsMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -150,11 +138,7 @@ export function ChatDetailContent() {
         <div className="flex-1 overflow-y-auto p-4">
           <div className="mx-auto flex max-w-3xl flex-col gap-4">
             {history.map((msg) => (
-              <MessageItem
-                key={msg.id}
-                message={msg}
-                onCitationClick={setSelectedCitation}
-              />
+              <MessageItem key={msg.id} message={msg} />
             ))}
 
             {messages.map((msg) => (
@@ -168,7 +152,6 @@ export function ChatDetailContent() {
                   citations: [],
                   createdAt: new Date().toISOString(),
                 }}
-                onCitationClick={setSelectedCitation}
               />
             ))}
             <div ref={messagesEndRef} />
@@ -183,15 +166,6 @@ export function ChatDetailContent() {
           isLoading={status === "streaming"}
         />
       </div>
-
-      {selectedCitation && (
-        <SourcePanel
-          citation={selectedCitation}
-          isOpen={!!selectedCitation}
-          onClose={() => setSelectedCitation(null)}
-          isMobile={isMobile}
-        />
-      )}
     </div>
   );
 }
