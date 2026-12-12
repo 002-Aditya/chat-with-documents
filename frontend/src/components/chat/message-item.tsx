@@ -1,21 +1,21 @@
 "use client";
 
 import { Card, Avatar } from "@heroui/react";
-import { FileText, AlertCircle, Search } from "lucide-react";
+import { FileText, AlertCircle } from "lucide-react";
 import { CitationChip } from "./citation-chip";
-import type { Citation, ChatMessage } from "@/types";
+import type { MessageCitation, ChatMessage } from "@/types";
 
 interface Props {
   message: ChatMessage;
-  onCitationClick: (citation: Citation) => void;
+  onCitationClick: (citation: MessageCitation) => void;
 }
 
 function renderContent(
   content: string,
-  citations: Citation[] | undefined,
-  onCitationClick: (c: Citation) => void
+  citations: MessageCitation[],
+  onCitationClick: (c: MessageCitation) => void
 ) {
-  if (!citations || citations.length === 0) {
+  if (citations.length === 0) {
     return <div className="whitespace-pre-wrap text-sm leading-relaxed">{content}</div>;
   }
 
@@ -26,11 +26,12 @@ function renderContent(
         const match = part.match(/^\[(\d+)\]$/);
         if (match) {
           const num = parseInt(match[1], 10);
-          const citation = citations.find((c) => c.id === num);
+          const citation = citations[num - 1];
           if (citation) {
             return (
               <CitationChip
                 key={i}
+                index={num}
                 citation={citation}
                 onClick={onCitationClick}
               />
@@ -65,13 +66,13 @@ export function MessageItem({ message, onCitationClick }: Props) {
           className={
             isUser
               ? "bg-[var(--app-primary)] text-[var(--app-primary-foreground)]"
-              : message.isNotFound
+              : message.isRefusal
               ? "border border-[var(--app-warning)] bg-[var(--app-warning)]/10"
               : ""
           }
         >
           <Card.Content className="p-3">
-            {message.isNotFound && (
+            {message.isRefusal && (
               <div className="mb-2 flex items-center gap-2 text-[var(--app-warning)]">
                 <AlertCircle size={16} />
                 <span className="text-sm font-medium">
@@ -81,39 +82,23 @@ export function MessageItem({ message, onCitationClick }: Props) {
             )}
 
             {renderContent(message.content, message.citations, onCitationClick)}
-
-            {message.searchedFiles && message.searchedFiles.length > 0 && (
-              <div className="mt-3 flex items-center gap-1.5 text-xs text-[var(--app-secondary)]">
-                <Search size={12} />
-                <span>Searched: {message.searchedFiles.join(", ")}</span>
-              </div>
-            )}
           </Card.Content>
         </Card>
 
-        {message.citations && message.citations.length > 0 && !isUser && (
+        {message.citations.length > 0 && !isUser && (
           <div className="mt-2 flex flex-col gap-1">
             <span className="text-xs font-medium text-[var(--app-secondary)]">
               Sources
             </span>
-            {message.citations.map((c) => (
+            {message.citations.map((c, idx) => (
               <button
                 key={c.id}
-                onClick={() => !c.isDeleted && onCitationClick(c)}
-                className={`flex items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition-colors ${
-                  c.isDeleted
-                    ? "cursor-default text-[var(--app-danger)] line-through"
-                    : "text-[var(--app-secondary)] hover:bg-[var(--app-surface)]"
-                }`}
-                disabled={c.isDeleted}
+                onClick={() => onCitationClick(c)}
+                className="flex items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-surface)]"
               >
-                {c.isDeleted ? (
-                  <AlertCircle size={12} />
-                ) : (
-                  <FileText size={12} />
-                )}
+                <FileText size={12} />
                 <span>
-                  [{c.id}] {c.isDeleted ? "Source deleted" : `${c.documentName}, p.${c.page}`}
+                  [{idx + 1}] Page {c.pageNumber}
                 </span>
               </button>
             ))}
