@@ -17,6 +17,7 @@ import { consumePendingMessage } from "@/lib/pending-message";
 import type { ChatMessage } from "@/types";
 import { MessageItem } from "@/components/chat/message-item";
 import { ChatComposer } from "@/components/chat/chat-composer";
+import { ChatCategorySelector } from "@/components/chat/chat-category-selector";
 import { MessageSquare } from "lucide-react";
 
 function getMessageText(
@@ -37,8 +38,15 @@ export function ChatDetailContent() {
   const params = useParams();
   const chatId = params.id as string;
   const [inputValue, setInputValue] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const selectedCategoryRef = useRef("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const sentInitialRef = useRef(false);
+
+  function handleCategoryChange(cat: string) {
+    selectedCategoryRef.current = cat;
+    setSelectedCategory(cat);
+  }
 
   // Fetch history with TanStack Query — deduplicated and cached per chatId
   const {
@@ -71,7 +79,12 @@ export function ChatDetailContent() {
           ? { Authorization: `Bearer ${token}` }
           : ({} as Record<string, string>);
       },
-      body: { conversation_id: chatId },
+      body: () => ({
+        conversation_id: chatId,
+        ...(selectedCategoryRef.current
+          ? { category: selectedCategoryRef.current }
+          : {}),
+      }),
     }),
   });
 
@@ -87,7 +100,9 @@ export function ChatDetailContent() {
       const pending = consumePendingMessage();
       if (pending) {
         sentInitialRef.current = true;
-        sendMessage({ text: pending });
+        selectedCategoryRef.current = pending.category ?? "";
+        setSelectedCategory(pending.category ?? "");
+        sendMessage({ text: pending.text });
       }
     }
   }, [loading, history.length, sendMessage]);
@@ -151,6 +166,12 @@ export function ChatDetailContent() {
 
   return (
     <div className="flex h-full flex-col justify-between">
+      <ChatCategorySelector
+        value={selectedCategory}
+        onChange={handleCategoryChange}
+        disabled={status === "streaming"}
+      />
+
       <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
           {history.map((msg) => (
