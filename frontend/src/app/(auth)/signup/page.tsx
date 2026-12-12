@@ -19,12 +19,17 @@ import {
 } from "lucide-react";
 import { signup } from "@/lib/api";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  isPasswordValid,
+  PASSWORD_POLICY_MESSAGE,
+} from "@/lib/password-policy";
+import { PasswordRequirements } from "@/components/auth/password-requirements";
 
 const schema = z
   .object({
     name: z.string().min(2, "Name must be at least 2 characters"),
     email: z.email("Please enter a valid email"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    password: z.string().refine(isPasswordValid, PASSWORD_POLICY_MESSAGE),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -44,10 +49,13 @@ export default function SignupPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
   });
+
+  const passwordValue = watch("password") ?? "";
 
   async function onSubmit(data: FormData) {
     setServerError("");
@@ -195,6 +203,7 @@ export default function SignupPage() {
               {errors.password.message}
             </span>
           )}
+          <PasswordRequirements password={passwordValue} />
         </div>
 
         <div className="flex flex-col gap-1">
