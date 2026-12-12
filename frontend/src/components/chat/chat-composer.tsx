@@ -1,7 +1,15 @@
 "use client";
 
-import { type FormEvent } from "react";
-import { Send, Square } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Loader2, Paperclip, Send, Square } from "lucide-react";
+import {
+  ALLOWED_EXTENSIONS,
+  uploadDocument,
+  validateUploadFile,
+} from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import type { UploadProgress } from "@/types";
 
 interface Props {
   value: string;
@@ -10,6 +18,7 @@ interface Props {
   onStop?: () => void;
   isLoading: boolean;
   disabled?: boolean;
+  selectedCategory?: string;
 }
 
 export function ChatComposer({
@@ -19,19 +28,117 @@ export function ChatComposer({
   onStop,
   isLoading,
   disabled,
+  selectedCategory,
 }: Props) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
+  const { success, error: toastError } = useToast();
+  const [uploadStatus, setUploadStatus] = useState<UploadProgress | null>(null);
+  const isUploading = uploadStatus !== null;
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!value.trim() || disabled) return;
     onSubmit(e);
   }
 
+  async function handleFilesSelected(e: ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (picked.length === 0 || isUploading) return;
+
+    const validFiles: File[] = [];
+    for (const file of picked) {
+      const validationError = validateUploadFile(file);
+      if (validationError) {
+        toastError(validationError);
+      } else {
+        validFiles.push(file);
+      }
+    }
+
+    if (validFiles.length === 0) return;
+
+    let succeeded = 0;
+    let failed = 0;
+
+    for (const file of validFiles) {
+      setUploadStatus({ fileName: file.name, progress: 0, status: "uploading" });
+      try {
+        await uploadDocument(
+          file,
+          (update) => setUploadStatus(update),
+          selectedCategory?.trim() || undefined
+        );
+        succeeded++;
+      } catch {
+        failed++;
+      }
+    }
+
+    setUploadStatus(null);
+
+    if (succeeded > 0) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["documents"] }),
+        queryClient.invalidateQueries({ queryKey: ["categories"] }),
+      ]);
+      success(
+        succeeded === 1
+          ? `Uploaded "${validFiles[0].name}"`
+          : `${succeeded} files uploaded`
+      );
+    }
+    if (failed > 0) {
+      toastError(`${failed} file${failed > 1 ? "s" : ""} failed to upload`);
+    }
+  }
+
   return (
     <div className="w-full px-4 pb-4 pt-2 sm:px-8 sm:pb-6">
+      {uploadStatus && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mx-auto mb-2 flex w-full max-w-2xl items-center gap-2 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-3.5 py-2 text-xs text-[var(--app-secondary)]"
+        >
+          <Loader2 size={14} className="shrink-0 animate-spin text-[var(--app-primary)]" aria-hidden="true" />
+          <span className="truncate font-medium text-[var(--app-foreground)]">
+            {uploadStatus.fileName}
+          </span>
+          <span className="ml-auto shrink-0 tabular-nums">
+            {uploadStatus.status === "processing"
+              ? "Processing…"
+              : `${uploadStatus.progress}%`}
+          </span>
+        </div>
+      )}
+
       <form
         onSubmit={handleSubmit}
         className="mx-auto flex w-full max-w-2xl items-center gap-2"
       >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={ALLOWED_EXTENSIONS.join(",")}
+          multiple
+          onChange={(e) => void handleFilesSelected(e)}
+          aria-label="Upload files"
+          className="hidden"
+        />
+
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={disabled || isUploading}
+          aria-label="Upload document"
+          title="Upload document (.pdf, .docx, .md · max 10 MB)"
+          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-secondary)] transition-colors duration-120 hover:border-[var(--app-primary)] hover:text-[var(--app-foreground)] disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
+        >
+          <Paperclip size={18} aria-hidden="true" />
+        </button>
+
         <input
           type="text"
           value={value}
