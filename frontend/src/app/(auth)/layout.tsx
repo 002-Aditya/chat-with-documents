@@ -9,6 +9,7 @@ import {
   FileSearch,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { BrandLogo } from "@/components/layout/brand-logo";
 
 export default function AuthLayout({
   children,
@@ -29,12 +30,7 @@ export default function AuthLayout({
           href="/login"
           className="flex w-fit items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-outline)]"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--app-primary)] text-[var(--app-primary-foreground)] dark:bg-[var(--app-surface-container)] dark:text-[var(--app-foreground)]">
-            <FileText size={17} aria-hidden="true" />
-          </span>
-          <span className="font-[family-name:var(--font-heading)] text-[18px] font-semibold tracking-tight text-[var(--app-foreground)]">
-            ChatDocs
-          </span>
+          <BrandLogo />
         </Link>
 
         {isSignup ? (
@@ -61,7 +57,7 @@ export default function AuthLayout({
                     Multi-format indexing
                   </span>
                   <span className="text-[13px] leading-5 text-[var(--app-secondary)]">
-                    Native parsing for .pdf, .docx, and .md files up to 50MB.
+                    Native parsing for .pdf, .docx, and .md files up to 10MB.
                   </span>
                 </div>
               </li>
@@ -128,12 +124,7 @@ export default function AuthLayout({
             href="/login"
             className="flex items-center gap-2 lg:hidden"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--app-primary)] text-[var(--app-primary-foreground)] dark:bg-[var(--app-surface-container)] dark:text-[var(--app-foreground)]">
-              <FileText size={17} aria-hidden="true" />
-            </span>
-            <span className="font-[family-name:var(--font-heading)] text-[18px] font-semibold text-[var(--app-foreground)]">
-              ChatDocs
-            </span>
+            <BrandLogo />
           </Link>
 
           <ThemeToggle />

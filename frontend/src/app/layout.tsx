@@ -19,6 +19,11 @@ export const metadata: Metadata = {
   title: "ChatDocs - Chat With Your Documents",
   description:
     "Upload documents and chat with them using AI. Get answers with citations.",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Dropdown } from "@heroui/react";
-import { FileText, FolderOpen, MessageSquare, Settings, LogOut } from "lucide-react";
+import { FolderOpen, MessageSquare, Settings, LogOut } from "lucide-react";
+import { BrandLogo } from "./brand-logo";
 import { ThemeToggle } from "./theme-toggle";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -32,12 +33,7 @@ export function Header() {
             href={isAuthenticated ? "/documents" : "/login"}
             className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-outline)] rounded-md"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--app-primary)] text-[var(--app-primary-foreground)] dark:bg-[var(--app-surface-container)] dark:text-[var(--app-foreground)]">
-              <FileText size={17} aria-hidden="true" />
-            </span>
-            <span className="font-[family-name:var(--font-heading)] text-[18px] font-semibold tracking-tight text-[var(--app-foreground)]">
-              ChatDocs
-            </span>
+            <BrandLogo />
           </Link>
 
           {isAuthenticated && (
