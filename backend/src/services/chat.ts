@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { getChatModel, streamText } from "./llm.js";
 import { Conversation, Message, MessageCitation } from "../models/index.js";
 import { searchChunks, type RetrievedChunk } from "./retrieval.js";
@@ -22,6 +23,11 @@ function buildContextBlock(chunks: RetrievedChunk[]): string {
         `[Source ${i + 1}] Document: "${c.document_title}", Page ${c.page_number}\n${c.content}`
     )
     .join("\n\n---\n\n");
+}
+
+// Write a single SSE event
+function sse(res: Response, data: Record<string, unknown>) {
+  res.write(`data: ${JSON.stringify(data)}\n\n`);
 }
 
 export async function createConversation(userId: string, title: string): Promise<Conversation> {
@@ -90,16 +96,25 @@ export async function streamAnswer(
     },
   ];
 
-  // Set up SSE headers compatible with Vercel AI SDK
+  // SSE headers for the AI SDK v7 UI Message Stream protocol
   res.writeHead(200, {
-    "Content-Type": "text/plain; charset=utf-8",
+    "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
-    "Transfer-Encoding": "chunked",
+    "X-Vercel-AI-UI-Message-Stream": "v1",
+    "X-Accel-Buffering": "no",
   });
+
+  const messageId = crypto.randomUUID();
+  const textPartId = crypto.randomUUID();
 
   let fullAnswer = "";
   let isRefusal = false;
+
+  // Start the message
+  sse(res, { type: "start", messageId });
+  sse(res, { type: "start-step" });
+  sse(res, { type: "text-start", id: textPartId });
 
   try {
     const result = streamText({
@@ -111,7 +126,7 @@ export async function streamAnswer(
 
     for await (const chunk of result.textStream) {
       fullAnswer += chunk;
-      res.write(`0:${JSON.stringify(chunk)}\n`);
+      sse(res, { type: "text-delta", id: textPartId, delta: chunk });
     }
 
     // Detect refusal
@@ -131,11 +146,20 @@ export async function streamAnswer(
     console.error("Stream error:", err);
     fullAnswer = "I encountered an error while generating a response. Please try again.";
     isRefusal = true;
-    res.write(`0:${JSON.stringify(fullAnswer)}\n`);
+    sse(res, { type: "text-delta", id: textPartId, delta: fullAnswer });
   }
 
-  // Finish stream
-  res.write(`d:{"finishReason":"stop"}\n`);
+  // End the text part and step
+  sse(res, { type: "text-end", id: textPartId });
+  sse(res, {
+    type: "finish-step",
+    finishReason: "stop",
+    isContinued: false,
+  });
+  sse(res, {
+    type: "finish",
+    finishReason: "stop",
+  });
   res.end();
 
   // Save assistant message
