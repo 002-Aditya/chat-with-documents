@@ -122,7 +122,7 @@ export default function AuthLayout({
       </section>
 
       {/* Right Split Panel: Auth Form */}
-      <div className="flex flex-col justify-between bg-[var(--app-background)] p-4 sm:p-8">
+      <div className="flex flex-col bg-[var(--app-background)] p-4 sm:p-8">
         <header className="flex items-center justify-between lg:justify-end">
           <Link
             href="/login"
@@ -139,7 +139,7 @@ export default function AuthLayout({
           <ThemeToggle />
         </header>
 
-        <main className="mx-auto flex w-full max-w-md flex-col gap-6 py-6 sm:py-8">
+        <main className="mx-auto my-auto flex w-full max-w-md flex-col gap-6 py-6 sm:py-8">
           {/* Mobile Compact Value Banner */}
           <div className="flex flex-col gap-1 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] p-4 dark:bg-[var(--app-surface-low)] lg:hidden">
             <h2 className="font-[family-name:var(--font-heading)] text-[22px] font-semibold leading-[30px] text-[var(--app-foreground)] text-balance">
@@ -156,12 +156,6 @@ export default function AuthLayout({
 
           {children}
         </main>
-
-        <footer className="py-2 text-center lg:text-left">
-          <p className="text-[13px] text-[var(--app-secondary)]">
-            Private workspace encryption enabled
-          </p>
-        </footer>
       </div>
     </div>
   );
