@@ -13,6 +13,7 @@ import {
 import type { Document } from "@/types";
 import { deleteDocument, updateDocumentCategory } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -129,7 +130,10 @@ export function DocumentTable({
                 scope="col"
                 className="px-4 py-3 text-xs font-medium text-[var(--app-secondary)] dark:text-[var(--app-foreground)]"
               >
-                Category
+                <span className="inline-flex items-center gap-1">
+                  Category
+                  <CategoryInfoTooltip />
+                </span>
               </th>
               <th
                 scope="col"

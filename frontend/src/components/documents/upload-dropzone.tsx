@@ -8,19 +8,19 @@ import {
   FileText,
   AlertCircle,
   CheckCircle,
-  Tag,
-  X,
+  // Tag,
+  // X,
 } from "lucide-react";
 import {
   uploadDocument,
-  getCategories,
+  // getCategories,
   MAX_FILE_SIZE,
   ALLOWED_EXTENSIONS,
 } from "@/lib/api";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type { UploadProgress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
-import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
+// import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
 
 interface Props {
   onUploadComplete: () => void;
@@ -33,10 +33,10 @@ export function UploadDropzone({ onUploadComplete }: Props) {
   const { success, error } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: categories = [] } = useQuery({
-    queryKey: ["categories"],
-    queryFn: getCategories,
-  });
+  // const { data: categories = [] } = useQuery({
+  //   queryKey: ["categories"],
+  //   queryFn: getCategories,
+  // });
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
@@ -101,7 +101,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Category selection before upload */}
+      {/* Category selection before upload
       <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-4 py-2.5">
         <div className="inline-flex items-center gap-1">
           <label
@@ -176,6 +176,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
           </>
         )}
       </div>
+      */}
 
       <div
         {...getRootProps()}
