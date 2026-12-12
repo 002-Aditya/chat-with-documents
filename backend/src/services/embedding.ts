@@ -1,4 +1,5 @@
 import { pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
+import { sequelize } from "../config/database.js";
 
 let embedder: FeatureExtractionPipeline | null = null;
 let embedderPromise: Promise<FeatureExtractionPipeline> | null = null;
@@ -46,4 +47,31 @@ export async function embed(texts: string[]): Promise<number[][]> {
 export async function embedSingle(text: string): Promise<number[]> {
   const [result] = await embed([text]);
   return result;
+}
+
+/**
+ * Finds chunks with NULL embeddings and repairs them.
+ * Runs once at startup after the model is loaded.
+ */
+export async function repairMissingEmbeddings(): Promise<void> {
+  const [rows] = (await sequelize.query(
+    `SELECT document_chunk_id, content FROM documents.document_chunks WHERE embedding IS NULL`
+  )) as [Array<{ document_chunk_id: string; content: string }>, unknown];
+
+  if (rows.length === 0) return;
+
+  console.log(`[embedding-repair] Found ${rows.length} chunks with missing embeddings, repairing...`);
+
+  const texts = rows.map((r) => r.content);
+  const embeddings = await embed(texts);
+
+  for (let i = 0; i < rows.length; i++) {
+    const embStr = "[" + embeddings[i].join(",") + "]";
+    await sequelize.query(
+      "UPDATE documents.document_chunks SET embedding = $1::vector WHERE document_chunk_id = $2",
+      { bind: [embStr, rows[i].document_chunk_id] }
+    );
+  }
+
+  console.log(`[embedding-repair] Repaired ${rows.length} chunks`);
 }
