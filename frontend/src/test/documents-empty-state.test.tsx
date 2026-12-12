@@ -11,6 +11,7 @@ vi.mock("@/lib/api", async () => {
     getDocuments: () => mockGetDocuments(),
     uploadDocument: vi.fn(),
     deleteDocument: vi.fn(),
+    downloadDocument: vi.fn(),
     updateDocumentCategory: vi.fn(),
     MAX_FILE_SIZE: actual.MAX_FILE_SIZE,
     ALLOWED_EXTENSIONS: actual.ALLOWED_EXTENSIONS,

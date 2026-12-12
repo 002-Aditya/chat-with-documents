@@ -407,6 +407,53 @@ export async function deleteDocument(documentId: string): Promise<void> {
   });
 }
 
+function extractDownloadFilename(
+  contentDisposition: string | null,
+  fallback: string
+): string {
+  if (!contentDisposition) return fallback;
+  const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim());
+    } catch {
+      return utf8Match[1].trim();
+    }
+  }
+  const plainMatch = contentDisposition.match(/filename="([^"]+)"/i);
+  return plainMatch?.[1]?.trim() || fallback;
+}
+
+export async function downloadDocument(
+  documentId: string,
+  fallbackFileName = "document"
+): Promise<void> {
+  const res = await apiFetch("/api/documents/download", {
+    method: "POST",
+    body: JSON.stringify({ document_id: documentId }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const msg = body?.error?.message ?? body?.message ?? "Failed to download document";
+    throw new ApiError(msg, body?.error?.code, res.status);
+  }
+
+  const blob = await res.blob();
+  const filename = extractDownloadFilename(
+    res.headers.get("content-disposition"),
+    fallbackFileName
+  );
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(objectUrl);
+}
+
 export async function updateDocumentCategory(
   documentId: string,
   category: string | null

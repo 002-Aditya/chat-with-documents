@@ -6,6 +6,7 @@ import { Dropdown } from "@heroui/react";
 import { FolderOpen, MessageSquare, Settings, LogOut } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { ThemeToggle } from "./theme-toggle";
+import { InstantTooltip } from "@/components/ui/instant-tooltip";
 import { useAuth } from "@/hooks/use-auth";
 
 function getInitials(name: string): string {
@@ -69,9 +70,11 @@ export function Header() {
           {isAuthenticated && user && (
             <Dropdown>
               <Dropdown.Trigger aria-label="User menu">
-                <span className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[var(--app-primary)] text-xs font-medium text-[var(--app-primary-foreground)] transition-opacity hover:opacity-90 dark:bg-[var(--app-surface-container)] dark:text-[var(--app-foreground)]">
-                  {getInitials(user.name)}
-                </span>
+                <InstantTooltip content={user.name} placement="bottom" align="end">
+                  <span className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[var(--app-primary)] text-xs font-medium text-[var(--app-primary-foreground)] transition-opacity hover:opacity-90 dark:bg-[var(--app-surface-container)] dark:text-[var(--app-foreground)]">
+                    {getInitials(user.name)}
+                  </span>
+                </InstantTooltip>
               </Dropdown.Trigger>
               <Dropdown.Popover>
                 <Dropdown.Menu

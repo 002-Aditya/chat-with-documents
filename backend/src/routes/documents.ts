@@ -3,9 +3,9 @@ import multer from "multer";
 import { z } from "zod";
 import { authenticate } from "../middleware/authenticate.js";
 import { processUpload, MAX_FILE_SIZE } from "../services/ingestion.js";
-import { Document } from "../models/index.js";
+import { Document, DocumentVersion } from "../models/index.js";
 import { hardDeleteDocument } from "../services/document-delete.js";
-import { deleteObject } from "../services/storage.js";
+import { deleteObject, getObject } from "../services/storage.js";
 import { sequelize } from "../config/database.js";
 import { BadRequestError, NotFoundError } from "../utils/errors.js";
 
@@ -101,6 +101,60 @@ router.post(
               category: doc.category,
             },
           });
+          return;
+        }
+        case "download": {
+          const body = deleteSchema.parse(req.body);
+          const doc = await Document.findOne({
+            where: { document_id: body.document_id, user_id: userId },
+          });
+          if (!doc) throw new NotFoundError("Document not found");
+
+          const version =
+            (await DocumentVersion.findOne({
+              where: { document_id: doc.document_id, is_active: true },
+            })) ??
+            (doc.current_version_id
+              ? await DocumentVersion.findByPk(doc.current_version_id)
+              : null);
+
+          if (!version) throw new NotFoundError("Document file not found");
+
+          let fileStream;
+          try {
+            fileStream = await getObject(version.storage_key);
+          } catch (storageErr: unknown) {
+            const errCode =
+              typeof storageErr === "object" && storageErr !== null
+                ? (storageErr as { code?: string; name?: string }).code ??
+                  (storageErr as { name?: string }).name
+                : undefined;
+            if (errCode === "ENOENT" || errCode === "NoSuchKey") {
+              throw new NotFoundError("Document file not found in storage");
+            }
+            throw storageErr;
+          }
+
+          const safeFileName = version.original_file_name.replace(/["\r\n\\]/g, "_");
+          const encodedFileName = encodeURIComponent(version.original_file_name);
+
+          res.setHeader(
+            "Content-Type",
+            version.mime_type || "application/octet-stream"
+          );
+          res.setHeader(
+            "Content-Disposition",
+            `attachment; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`
+          );
+
+          fileStream.on("error", (streamErr) => {
+            if (!res.headersSent) {
+              next(streamErr);
+            } else {
+              res.destroy(streamErr);
+            }
+          });
+          fileStream.pipe(res);
           return;
         }
         default:

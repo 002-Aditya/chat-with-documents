@@ -8,12 +8,19 @@ import {
   AlertTriangle,
   Tag,
   Plus,
+  Download,
+  Loader2,
 } from "lucide-react";
 import type { Document } from "@/types";
-import { deleteDocument, updateDocumentCategory } from "@/lib/api";
+import {
+  deleteDocument,
+  downloadDocument,
+  updateDocumentCategory,
+} from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
 import { DocumentFileIcon } from "@/components/documents/document-file-icon";
+import { InstantTooltip } from "@/components/ui/instant-tooltip";
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -45,8 +52,24 @@ export function DocumentTable({
   const [categoryDoc, setCategoryDoc] = useState<Document | null>(null);
   const [categoryInput, setCategoryInput] = useState("");
   const [savingCategory, setSavingCategory] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const { success, error } = useToast();
+
+  async function handleDownload(doc: Document) {
+    if (downloadingId) return;
+    setDownloadingId(doc.id);
+    try {
+      await downloadDocument(
+        doc.id,
+        doc.activeVersion?.fileName || doc.title
+      );
+    } catch {
+      error("Failed to download document");
+    } finally {
+      setDownloadingId(null);
+    }
+  }
 
   const knownCategories = useMemo(() => {
     const set = new Set<string>(availableCategories ?? []);
@@ -113,7 +136,7 @@ export function DocumentTable({
   return (
     <>
       {/* Desktop table with direct action icons */}
-      <div className="hidden w-full overflow-x-auto rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] md:block">
+      <div className="hidden w-full overflow-x-auto rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] md:block md:overflow-visible">
         <table
           className="w-full border-collapse text-left"
           aria-label="Documents"
@@ -158,7 +181,7 @@ export function DocumentTable({
                   key={doc.id}
                   className="transition-colors duration-120 hover:bg-[var(--app-surface-container)]/40"
                 >
-                  <td className="px-6 py-3.5">
+                  <td className="max-w-[260px] px-6 py-3.5 lg:max-w-md">
                     <div className="flex items-center gap-2.5 text-sm font-normal text-[var(--app-foreground)]">
                       <DocumentFileIcon
                         fileName={doc.activeVersion?.fileName}
@@ -196,28 +219,48 @@ export function DocumentTable({
                   </td>
                   <td className="px-6 py-3.5 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openCategoryModal(doc)}
-                        aria-label={
-                          doc.category
-                            ? `Edit category for ${doc.title}`
-                            : `Set category for ${doc.title}`
-                        }
-                        title={doc.category ? "Edit category" : "Add category"}
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)]"
+                      <InstantTooltip content="Download document" align="end">
+                        <button
+                          type="button"
+                          onClick={() => void handleDownload(doc)}
+                          disabled={downloadingId === doc.id}
+                          aria-label={`Download ${doc.title}`}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {downloadingId === doc.id ? (
+                            <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Download size={16} aria-hidden="true" />
+                          )}
+                        </button>
+                      </InstantTooltip>
+                      <InstantTooltip
+                        content={doc.category ? "Edit category" : "Add category"}
+                        align="end"
                       >
-                        <Tag size={16} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openDeleteModal(doc.id)}
-                        aria-label={`Delete ${doc.title}`}
-                        title="Delete document"
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-danger-container)] hover:text-[var(--app-danger)]"
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => openCategoryModal(doc)}
+                          aria-label={
+                            doc.category
+                              ? `Edit category for ${doc.title}`
+                              : `Set category for ${doc.title}`
+                          }
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-surface-container)] hover:text-[var(--app-foreground)]"
+                        >
+                          <Tag size={16} aria-hidden="true" />
+                        </button>
+                      </InstantTooltip>
+                      <InstantTooltip content="Delete document" align="end">
+                        <button
+                          type="button"
+                          onClick={() => openDeleteModal(doc.id)}
+                          aria-label={`Delete ${doc.title}`}
+                          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] transition-colors hover:bg-[var(--app-danger-container)] hover:text-[var(--app-danger)]"
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                        </button>
+                      </InstantTooltip>
                     </div>
                   </td>
                 </tr>
@@ -261,6 +304,9 @@ export function DocumentTable({
                       <Dropdown.Menu
                         aria-label="Actions"
                         onAction={(key) => {
+                          if (key === "download") {
+                            void handleDownload(doc);
+                          }
                           if (key === "category") {
                             openCategoryModal(doc);
                           }
@@ -269,6 +315,12 @@ export function DocumentTable({
                           }
                         }}
                       >
+                        <Dropdown.Item id="download" textValue="Download">
+                          <div className="flex items-center gap-2">
+                            <Download size={16} />
+                            Download
+                          </div>
+                        </Dropdown.Item>
                         <Dropdown.Item
                           id="category"
                           textValue={

@@ -72,6 +72,7 @@ export async function putObject(
 export async function getObject(key: string): Promise<Readable> {
   if (useLocal) {
     const filePath = path.join(LOCAL_STORAGE_DIR, key);
+    await fs.access(filePath);
     return createReadStream(filePath);
   }
 

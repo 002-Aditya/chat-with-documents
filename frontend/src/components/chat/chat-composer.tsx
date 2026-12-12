@@ -9,6 +9,7 @@ import {
   validateUploadFile,
 } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
+import { InstantTooltip } from "@/components/ui/instant-tooltip";
 import type { UploadProgress } from "@/types";
 
 interface Props {
@@ -128,16 +129,20 @@ export function ChatComposer({
           className="hidden"
         />
 
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={disabled || isUploading}
-          aria-label="Upload document"
-          title="Upload document (.pdf, .docx, .md · max 10 MB)"
-          className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-secondary)] transition-colors duration-120 hover:border-[var(--app-primary)] hover:text-[var(--app-foreground)] disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
+        <InstantTooltip
+          content="Upload document (.pdf, .docx, .md · max 10 MB)"
+          align="start"
         >
-          <Paperclip size={18} aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={disabled || isUploading}
+            aria-label="Upload document"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-secondary)] transition-colors duration-120 hover:border-[var(--app-primary)] hover:text-[var(--app-foreground)] disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
+          >
+            <Paperclip size={18} aria-hidden="true" />
+          </button>
+        </InstantTooltip>
 
         <input
           type="text"
@@ -155,25 +160,27 @@ export function ChatComposer({
         />
 
         {isLoading ? (
-          <button
-            type="button"
-            onClick={onStop}
-            aria-label="Stop generating"
-            title="Stop generating"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-danger)] text-[var(--app-danger-foreground)] transition-opacity duration-120 hover:opacity-90 sm:h-11 sm:w-11"
-          >
-            <Square size={16} aria-hidden="true" />
-          </button>
+          <InstantTooltip content="Stop generating" align="end">
+            <button
+              type="button"
+              onClick={onStop}
+              aria-label="Stop generating"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-danger)] text-[var(--app-danger-foreground)] transition-opacity duration-120 hover:opacity-90 sm:h-11 sm:w-11"
+            >
+              <Square size={16} aria-hidden="true" />
+            </button>
+          </InstantTooltip>
         ) : (
-          <button
-            type="submit"
-            disabled={!value.trim() || disabled}
-            aria-label="Send message"
-            title="Send message"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-primary)] text-[var(--app-primary-foreground)] transition-opacity duration-120 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
-          >
-            <Send size={18} aria-hidden="true" />
-          </button>
+          <InstantTooltip content="Send message" align="end">
+            <button
+              type="submit"
+              disabled={!value.trim() || disabled}
+              aria-label="Send message"
+              className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-primary)] text-[var(--app-primary-foreground)] transition-opacity duration-120 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
+            >
+              <Send size={18} aria-hidden="true" />
+            </button>
+          </InstantTooltip>
         )}
       </form>
     </div>

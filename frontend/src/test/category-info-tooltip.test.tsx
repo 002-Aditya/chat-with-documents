@@ -7,6 +7,7 @@ import type { Document } from "@/types";
 
 vi.mock("@/lib/api", () => ({
   deleteDocument: vi.fn(),
+  downloadDocument: vi.fn(),
   updateDocumentCategory: vi.fn(),
   uploadDocument: vi.fn(),
   getCategories: vi.fn().mockResolvedValue([]),
@@ -63,17 +64,13 @@ describe("Category info tooltip", () => {
     });
     const infoButton = screen.getByRole("button", { name: /category info/i });
     expect(categoryHeader).toContainElement(infoButton);
-    expect(infoButton).toHaveAttribute(
-      "title",
-      "If provided, faster responses will be there."
-    );
     expect(infoButton).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.getByText("If provided, faster responses will be there.")
+    ).toHaveAttribute("role", "tooltip");
 
     fireEvent.click(infoButton);
     expect(infoButton).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("tooltip")).toHaveTextContent(
-      "If provided, faster responses will be there."
-    );
   });
 
   it("keeps the upload pre-category bar commented out", () => {
