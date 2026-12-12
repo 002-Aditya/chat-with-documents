@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button, Drawer, Skeleton, useOverlayState } from "@heroui/react";
-import { Plus, MessageSquare, Menu, X } from "lucide-react";
+import { Plus, Menu, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getConversations } from "@/lib/api";
 
@@ -42,17 +42,12 @@ export function ChatSidebar({ isMobile }: Props) {
             href={`/chat/${conv.id}`}
             onClick={() => isMobile && drawerState.close()}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13px] leading-5 transition-colors duration-120 ${
+            className={`flex items-center rounded-[10px] px-3 py-2 text-[13px] leading-5 transition-colors duration-120 ${
               isActive
                 ? "bg-[var(--app-surface-container)] font-medium text-[var(--app-foreground)]"
                 : "text-[var(--app-secondary)] hover:bg-[var(--app-surface-container)]/60 hover:text-[var(--app-foreground)]"
             }`}
           >
-            <MessageSquare
-              size={15}
-              className="shrink-0"
-              aria-hidden="true"
-            />
             <span className="truncate">{conv.title}</span>
           </Link>
         );
