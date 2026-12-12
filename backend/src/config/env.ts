@@ -25,7 +25,7 @@ const envSchema = z.object({
   R2_BUCKET_NAME: z.string().default("chat-documents"),
 
   LLM_PROVIDER: z.enum(LLM_PROVIDERS),
-  LLM_API_KEY: z.string().min(1, "LLM_API_KEY is required"),
+  LLM_API_KEY: z.string().default(""),
   LLM_MODEL: z.string().min(1, "LLM_MODEL is required"),
   LLM_BASE_URL: z.string().url().optional(),
 });
@@ -35,6 +35,12 @@ const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   console.error("Invalid environment variables:");
   console.error(parsed.error.flatten().fieldErrors);
+  process.exit(1);
+}
+
+// API key is required for cloud providers, not for Ollama
+if (parsed.data.LLM_PROVIDER !== "ollama" && !parsed.data.LLM_API_KEY) {
+  console.error(`LLM_API_KEY is required for provider "${parsed.data.LLM_PROVIDER}"`);
   process.exit(1);
 }
 
