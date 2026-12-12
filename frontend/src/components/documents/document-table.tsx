@@ -77,6 +77,7 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
           <Table.Content>
             <Table.Header>
               <Table.Column isRowHeader>Name</Table.Column>
+              <Table.Column>Category</Table.Column>
               <Table.Column>File</Table.Column>
               <Table.Column>Pages</Table.Column>
               <Table.Column>Status</Table.Column>
@@ -94,6 +95,13 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                         <FileText size={16} className="shrink-0 text-[var(--app-secondary)]" />
                         <span className="font-medium">{doc.title}</span>
                       </div>
+                    </Table.Cell>
+                    <Table.Cell>
+                      {doc.category ? (
+                        <Chip size="sm" variant="soft">{doc.category}</Chip>
+                      ) : (
+                        <span className="text-sm text-[var(--app-secondary)]">—</span>
+                      )}
                     </Table.Cell>
                     <Table.Cell>
                       <span className="text-sm text-[var(--app-secondary)]">
@@ -179,6 +187,9 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                     >
                       {status.charAt(0).toUpperCase() + status.slice(1)}
                     </Chip>
+                    {doc.category && (
+                      <Chip size="sm" variant="soft">{doc.category}</Chip>
+                    )}
                     {v?.fileName && (
                       <span className="truncate text-xs text-[var(--app-secondary)]">
                         {v.fileName}

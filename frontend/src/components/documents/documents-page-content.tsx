@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { InputGroup } from "@heroui/react";
+import { useState, useMemo } from "react";
+import { InputGroup, Chip } from "@heroui/react";
 import { Search, FileText } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getDocuments } from "@/lib/api";
@@ -12,6 +12,7 @@ import { ErrorState } from "@/components/states/error-state";
 
 export function DocumentsPageContent() {
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const {
     data: docs = [],
@@ -34,13 +35,26 @@ export function DocumentsPageContent() {
     },
   });
 
-  const filteredDocs = search
-    ? docs.filter(
-        (d) =>
-          d.title.toLowerCase().includes(search.toLowerCase()) ||
-          d.activeVersion?.fileName.toLowerCase().includes(search.toLowerCase())
-      )
-    : docs;
+  const categories = useMemo(() => {
+    const cats = new Set<string>();
+    for (const d of docs) {
+      if (d.category) cats.add(d.category);
+    }
+    return Array.from(cats).sort();
+  }, [docs]);
+
+  const filteredDocs = docs.filter((d) => {
+    if (selectedCategory && d.category !== selectedCategory) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      return (
+        d.title.toLowerCase().includes(q) ||
+        d.activeVersion?.fileName.toLowerCase().includes(q) ||
+        d.category?.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
@@ -52,7 +66,7 @@ export function DocumentsPageContent() {
 
       <UploadDropzone onUploadComplete={() => refetch()} />
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <InputGroup className="sm:max-w-xs">
           <InputGroup.Prefix>
             <Search size={16} className="text-[var(--app-secondary)]" />
@@ -64,6 +78,32 @@ export function DocumentsPageContent() {
             aria-label="Search documents"
           />
         </InputGroup>
+
+        {categories.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip
+              size="sm"
+              variant={selectedCategory === null ? "primary" : "soft"}
+              className="cursor-pointer"
+              onClick={() => setSelectedCategory(null)}
+            >
+              All
+            </Chip>
+            {categories.map((cat) => (
+              <Chip
+                key={cat}
+                size="sm"
+                variant={selectedCategory === cat ? "primary" : "soft"}
+                className="cursor-pointer"
+                onClick={() =>
+                  setSelectedCategory(selectedCategory === cat ? null : cat)
+                }
+              >
+                {cat}
+              </Chip>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mt-6">
