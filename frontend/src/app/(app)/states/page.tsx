@@ -185,25 +185,39 @@ export default function StatesPage() {
           <Card.Content className="flex flex-row flex-wrap gap-3">
             <Button
               variant="secondary"
-              onPress={() => Toast.toast.success("Document uploaded successfully")}
+              onPress={() =>
+                Toast.toast.success("Document uploaded successfully", {
+                  timeout: 3000,
+                })
+              }
             >
               Success toast
             </Button>
             <Button
               variant="secondary"
-              onPress={() => Toast.toast.danger("Failed to delete document")}
+              onPress={() =>
+                Toast.toast.danger("Failed to delete document", {
+                  timeout: 3000,
+                })
+              }
             >
               Error toast
             </Button>
             <Button
               variant="secondary"
-              onPress={() => Toast.toast.warning("Your session will expire soon")}
+              onPress={() =>
+                Toast.toast.warning("Your session will expire soon", {
+                  timeout: 3000,
+                })
+              }
             >
               Warning toast
             </Button>
             <Button
               variant="secondary"
-              onPress={() => Toast.toast.info("New version uploaded")}
+              onPress={() =>
+                Toast.toast.info("New version uploaded", { timeout: 3000 })
+              }
             >
               Info toast
             </Button>
