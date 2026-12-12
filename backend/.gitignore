@@ -1,0 +1,27 @@
+# Dependencies
+/node_modules
+
+# Build output
+/dist
+
+# Environment
+.env
+.env.*.local
+
+# Allow .env.example to be committed
+!.env.example
+
+# OS
+.DS_Store
+
+# Debug
+npm-debug.log*
+
+# TypeScript
+*.tsbuildinfo
+
+# Uploaded files (if stored locally during dev)
+/uploads
+
+# Embedding model cache
+/.cache
