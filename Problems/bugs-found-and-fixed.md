@@ -203,3 +203,100 @@ the API surface to 4 route files using the `:action` convention.
 
 **BUG-15:** Production deploy should use `next build && next start`. Noted
 in the README deploy section.
+
+---
+
+## BUG-16: Streamed chat answer doesn't appear live (MEDIUM)
+
+**How I found it:** Sent a message in the chat UI. The streaming response
+never appeared — the assistant message was blank. Inspected the Network tab
+and saw the backend was sending `0:"text"\n` (the old Vercel AI SDK data
+stream format) while the frontend's `DefaultChatTransport` expects the
+UI Message Stream v1 protocol (`data: {"type":"text-delta",...}\n\n` SSE).
+
+**What it means:** Chat appears completely broken — users type a question
+and get nothing back, even though the LLM is generating an answer.
+
+**Fix:** Rewrote `backend/src/services/chat.ts` streaming output to use the
+UI Message Stream v1 SSE protocol. Each response sends: `start` →
+`start-step` → `text-start` → `text-delta` (per token) → `text-end` →
+`finish-step` → `finish`. Added headers `Content-Type: text/event-stream`
+and `X-Vercel-AI-UI-Message-Stream: v1`.
+
+---
+
+## BUG-17: Refresh token reuse detection too aggressive (MEDIUM)
+
+**How I found it:** Opened the app in two tabs. Both tabs tried to refresh
+the access token at the same time. The second request found a revoked token
+and nuked all sessions — logging the user out everywhere.
+
+**What it means:** Normal browser behavior (multiple tabs, page reload
+during a refresh) can lock users out of their account.
+
+**Fix:** Added a 30-second grace window in `backend/src/services/auth.ts`.
+When a revoked token is reused within 30 seconds and has a `replaced_by_token_id`,
+the server returns a fresh access token instead of revoking the entire chain.
+Outside the grace window, reuse still triggers full revocation for security.
+
+---
+
+## BUG-18: Document status stuck on "Processing" (LOW)
+
+**How I found it:** Uploaded a document and watched the documents page.
+The status stayed on "Processing" until a manual page refresh, even
+though the backend had finished processing.
+
+**What it means:** Users think their upload is stuck when it's actually done.
+
+**Fix:** Added `refetchInterval` to the TanStack Query in
+`frontend/src/components/documents/documents-page-content.tsx`. When any
+document has `processingStatus` of "pending" or "processing", the query
+polls every 3 seconds. Polling stops automatically when all documents
+are done.
+
+---
+
+## BUG-19: Slow not-found state for unknown conversations (LOW)
+
+**How I found it:** Navigated to a non-existent conversation ID. TanStack
+Query retried the 404 response twice before showing the not-found state,
+adding several seconds of unnecessary loading.
+
+**What it means:** A simple "conversation not found" takes 5+ seconds
+to appear instead of being instant.
+
+**Fix:** Added a custom `retry` function to the conversation history
+query in `frontend/src/components/chat/chat-detail-content.tsx` that
+returns `false` when the error is an `ApiError` with status 404. Other
+errors still retry up to 2 times.
+
+---
+
+## BUG-20: CSP allows unsafe-inline and unsafe-eval in production (LOW)
+
+**How I found it:** Inspected the Content-Security-Policy header in
+production mode. `script-src` included `'unsafe-inline'` and
+`'unsafe-eval'`, which weaken XSS protections significantly.
+
+**What it means:** An attacker who can inject HTML could execute
+inline scripts even with CSP enabled.
+
+**Fix:** Updated `frontend/next.config.ts` to only add `'unsafe-inline'`
+and `'unsafe-eval'` to `script-src` in development mode. Production
+builds use `script-src 'self'` only. `style-src 'unsafe-inline'` is
+kept because Next.js and HeroUI inject runtime styles.
+
+---
+
+## Empty conversations linger in history (Observation)
+
+**How I found it:** A chat whose first message failed (e.g. due to BUG-16)
+still appeared in the sidebar with no messages. The conversation record
+was created before the message was sent.
+
+**What it means:** Users see ghost conversations they can't do anything with.
+
+**Fix:** Modified the GET `/api/conversations` query in
+`backend/src/routes/resource.ts` to filter out conversations that have
+zero messages using a `WHERE EXISTS (SELECT 1 FROM chat.messages ...)` subquery.
