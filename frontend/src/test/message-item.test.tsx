@@ -98,4 +98,28 @@ describe("MessageItem copy button", () => {
       expect(mockToastError).toHaveBeenCalledWith("Failed to copy message");
     });
   });
+
+  it("renders a Retry button on an error message response and invokes onRetry", () => {
+    const onRetry = vi.fn();
+
+    render(
+      <MessageItem
+        onRetry={onRetry}
+        message={{
+          id: "m4",
+          role: "assistant",
+          content:
+            "I encountered an error while generating a response. Please try again.",
+          isRefusal: true,
+          citations: [],
+          createdAt: "",
+        }}
+      />
+    );
+
+    expect(screen.getByText("Error generating response")).toBeInTheDocument();
+    const retryBtn = screen.getByRole("button", { name: /retry/i });
+    fireEvent.click(retryBtn);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });
