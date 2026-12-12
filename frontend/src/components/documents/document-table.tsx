@@ -7,45 +7,12 @@ import {
   Trash2,
   FileText,
   AlertTriangle,
-  CheckCircle,
-  RefreshCw,
-  AlertCircle,
   Tag,
   Plus,
 } from "lucide-react";
-import type { Document, ProcessingStatus } from "@/types";
+import type { Document } from "@/types";
 import { deleteDocument, updateDocumentCategory } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-
-const statusStyleMap: Record<
-  ProcessingStatus,
-  { className: string; label: string; Icon: typeof CheckCircle }
-> = {
-  ready: {
-    className:
-      "bg-[var(--app-success-container)] text-[var(--app-on-success-container)]",
-    label: "Ready",
-    Icon: CheckCircle,
-  },
-  processing: {
-    className:
-      "bg-[var(--app-warning-container)] text-[var(--app-on-warning-container)]",
-    label: "Processing",
-    Icon: RefreshCw,
-  },
-  pending: {
-    className:
-      "bg-[var(--app-warning-container)] text-[var(--app-on-warning-container)]",
-    label: "Pending",
-    Icon: RefreshCw,
-  },
-  failed: {
-    className:
-      "bg-[var(--app-danger-container)] text-[var(--app-on-danger-container)]",
-    label: "Failed",
-    Icon: AlertCircle,
-  },
-};
 
 function formatDate(dateStr: string): string {
   const date = new Date(dateStr);
@@ -168,12 +135,6 @@ export function DocumentTable({
                 scope="col"
                 className="px-4 py-3 text-xs font-medium text-[var(--app-secondary)] dark:text-[var(--app-foreground)]"
               >
-                Status
-              </th>
-              <th
-                scope="col"
-                className="px-4 py-3 text-xs font-medium text-[var(--app-secondary)] dark:text-[var(--app-foreground)]"
-              >
                 Uploaded
               </th>
               <th
@@ -186,10 +147,7 @@ export function DocumentTable({
           </thead>
           <tbody className="divide-y divide-[var(--app-outline-variant)]">
             {documents.map((doc) => {
-              const v = doc.activeVersion;
-              const status = v?.processingStatus ?? "pending";
-              const statusMeta = statusStyleMap[status];
-              const StatusIcon = statusMeta.Icon;
+              const status = doc.activeVersion?.processingStatus ?? "pending";
 
               return (
                 <tr
@@ -232,19 +190,6 @@ export function DocumentTable({
                       </button>
                     )}
                   </td>
-                  <td className="px-4 py-3.5">
-                    <span
-                      role="status"
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusMeta.className}`}
-                    >
-                      <StatusIcon
-                        size={13}
-                        className={status === "processing" ? "animate-spin" : ""}
-                        aria-hidden="true"
-                      />
-                      {statusMeta.label}
-                    </span>
-                  </td>
                   <td className="px-4 py-3.5 text-sm text-[var(--app-secondary)] tabular-nums">
                     {formatDate(doc.createdAt)}
                   </td>
@@ -284,9 +229,7 @@ export function DocumentTable({
       {/* Mobile cards with 3-dot actions menu */}
       <div className="flex flex-col gap-2.5 md:hidden">
         {documents.map((doc) => {
-          const v = doc.activeVersion;
-          const status = v?.processingStatus ?? "pending";
-          const statusMeta = statusStyleMap[status];
+          const status = doc.activeVersion?.processingStatus ?? "pending";
 
           return (
             <article
@@ -310,12 +253,6 @@ export function DocumentTable({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusMeta.className}`}
-                  >
-                    {statusMeta.label}
-                  </span>
-
                   <Dropdown>
                     <Dropdown.Trigger aria-label="Document actions">
                       <span className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--app-secondary)] hover:bg-[var(--app-surface-container)]">
