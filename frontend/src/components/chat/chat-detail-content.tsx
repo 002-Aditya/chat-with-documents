@@ -7,17 +7,27 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { Skeleton } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { getConversationHistory, getChatStreamUrl, getAccessToken, ApiError } from "@/lib/api";
+import {
+  getConversationHistory,
+  getChatStreamUrl,
+  getAccessToken,
+  ApiError,
+} from "@/lib/api";
 import { consumePendingMessage } from "@/lib/pending-message";
 import type { ChatMessage } from "@/types";
 import { MessageItem } from "@/components/chat/message-item";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { MessageSquare } from "lucide-react";
 
-function getMessageText(msg: { parts: Array<{ type: string; text?: string }> }): string {
+function getMessageText(
+  msg: { parts: Array<{ type: string; text?: string }> }
+): string {
   return (
     msg.parts
-      .filter((p): p is { type: "text"; text: string } => p.type === "text" && typeof p.text === "string")
+      .filter(
+        (p): p is { type: "text"; text: string } =>
+          p.type === "text" && typeof p.text === "string"
+      )
       .map((p) => p.text)
       .join("") || ""
   );
@@ -57,7 +67,9 @@ export function ChatDetailContent() {
       api: getChatStreamUrl(),
       headers: () => {
         const token = getAccessToken();
-        return token ? { Authorization: `Bearer ${token}` } : ({} as Record<string, string>);
+        return token
+          ? { Authorization: `Bearer ${token}` }
+          : ({} as Record<string, string>);
       },
       body: { conversation_id: chatId },
     }),
@@ -93,9 +105,9 @@ export function ChatDetailContent() {
 
   if (loading) {
     return (
-      <div className="flex flex-1 flex-col gap-4 p-4">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 px-4 py-6 sm:px-8">
         {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-xl" />
+          <Skeleton key={i} className="h-20 w-full rounded-2xl" />
         ))}
       </div>
     );
@@ -104,17 +116,20 @@ export function ChatDetailContent() {
   // BUG-08: Unknown or foreign conversation id
   if (notFound) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-4 text-center">
-        <MessageSquare size={48} className="text-[var(--app-secondary)]" />
-        <h2 className="font-[family-name:var(--font-heading)] text-xl font-semibold">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 text-center">
+        <div className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-secondary)]">
+          <MessageSquare size={22} aria-hidden="true" />
+        </div>
+        <h2 className="font-[family-name:var(--font-heading)] text-xl font-semibold text-[var(--app-foreground)]">
           Conversation not found
         </h2>
-        <p className="text-sm text-[var(--app-secondary)]">
-          This conversation doesn&apos;t exist or you don&apos;t have access to it.
+        <p className="max-w-sm text-sm text-[var(--app-secondary)]">
+          This conversation doesn&apos;t exist or you don&apos;t have access to
+          it.
         </p>
         <Link
           href="/chat"
-          className="rounded-lg bg-[var(--app-primary)] px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
+          className="rounded-full bg-[var(--app-primary)] px-5 py-2 text-sm font-medium text-[var(--app-primary-foreground)] transition-opacity hover:opacity-90"
         >
           Start a new chat
         </Link>
@@ -125,47 +140,47 @@ export function ChatDetailContent() {
   if (historyError) {
     return (
       <div className="flex flex-1 items-center justify-center p-4">
-        <p className="text-[var(--app-danger)]">
-          {historyError instanceof Error ? historyError.message : "Failed to load conversation"}
+        <p className="text-sm text-[var(--app-danger)]">
+          {historyError instanceof Error
+            ? historyError.message
+            : "Failed to load conversation"}
         </p>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full">
-      <div className="flex flex-1 flex-col">
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="mx-auto flex max-w-3xl flex-col gap-4">
-            {history.map((msg) => (
-              <MessageItem key={msg.id} message={msg} />
-            ))}
+    <div className="flex h-full flex-col justify-between">
+      <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+          {history.map((msg) => (
+            <MessageItem key={msg.id} message={msg} />
+          ))}
 
-            {messages.map((msg) => (
-              <MessageItem
-                key={msg.id}
-                message={{
-                  id: msg.id,
-                  role: msg.role as "user" | "assistant",
-                  content: getMessageText(msg),
-                  isRefusal: false,
-                  citations: [],
-                  createdAt: new Date().toISOString(),
-                }}
-              />
-            ))}
-            <div ref={messagesEndRef} />
-          </div>
+          {messages.map((msg) => (
+            <MessageItem
+              key={msg.id}
+              message={{
+                id: msg.id,
+                role: msg.role as "user" | "assistant",
+                content: getMessageText(msg),
+                isRefusal: false,
+                citations: [],
+                createdAt: new Date().toISOString(),
+              }}
+            />
+          ))}
+          <div ref={messagesEndRef} />
         </div>
-
-        <ChatComposer
-          value={inputValue}
-          onChange={setInputValue}
-          onSubmit={handleSubmit}
-          onStop={stop}
-          isLoading={status === "streaming"}
-        />
       </div>
+
+      <ChatComposer
+        value={inputValue}
+        onChange={setInputValue}
+        onSubmit={handleSubmit}
+        onStop={stop}
+        isLoading={status === "streaming"}
+      />
     </div>
   );
 }

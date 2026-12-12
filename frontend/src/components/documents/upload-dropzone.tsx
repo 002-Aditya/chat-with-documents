@@ -2,9 +2,20 @@
 
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { ProgressBar, Chip, InputGroup } from "@heroui/react";
-import { Upload, FileText, AlertCircle, CheckCircle, Tag } from "lucide-react";
-import { uploadDocument, getCategories, MAX_FILE_SIZE, ALLOWED_EXTENSIONS } from "@/lib/api";
+import { ProgressBar } from "@heroui/react";
+import {
+  CloudUpload,
+  FileText,
+  AlertCircle,
+  CheckCircle,
+  Tag,
+} from "lucide-react";
+import {
+  uploadDocument,
+  getCategories,
+  MAX_FILE_SIZE,
+  ALLOWED_EXTENSIONS,
+} from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import type { UploadProgress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
@@ -75,7 +86,9 @@ export function UploadDropzone({ onUploadComplete }: Props) {
     onDrop,
     accept: {
       "application/pdf": [".pdf"],
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
+        ".docx",
+      ],
       "text/markdown": [".md"],
     },
     maxSize: MAX_FILE_SIZE,
@@ -86,50 +99,49 @@ export function UploadDropzone({ onUploadComplete }: Props) {
     <div className="flex flex-col gap-3">
       <div
         {...getRootProps()}
-        className={`flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed p-8 transition-colors ${
+        className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-6 py-7 text-center transition-colors duration-120 sm:py-8 ${
           isDragActive
-            ? "border-[var(--app-primary)] bg-[var(--app-primary)]/5"
-            : "border-[var(--app-border)] hover:border-[var(--app-muted)]"
+            ? "border-[var(--app-primary)] bg-[var(--app-surface-container)]/50"
+            : "border-[var(--app-outline)] bg-[var(--app-surface-low)]/70 hover:border-[var(--app-primary)] dark:border-[var(--app-outline-variant)] dark:bg-[var(--app-surface-low)]"
         } ${isUploading ? "pointer-events-none opacity-60" : ""}`}
         role="button"
         aria-label="Drop files here or click to upload"
       >
         <input {...getInputProps()} />
-        <Upload
-          size={32}
-          className={
-            isDragActive
-              ? "text-[var(--app-primary)]"
-              : "text-[var(--app-secondary)]"
-          }
-        />
-        <div className="text-center">
-          <p className="font-[family-name:var(--font-heading)] font-medium">
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--app-surface-container)] text-[var(--app-primary)] dark:text-[var(--app-foreground)]">
+          <CloudUpload size={22} aria-hidden="true" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <p className="font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
             {isDragActive
               ? "Drop files here"
-              : "Drag & drop files, or click to browse"}
+              : "Drag & drop files here, or click to browse"}
           </p>
-          <p className="mt-1 text-sm text-[var(--app-secondary)]">
-            {ALLOWED_EXTENSIONS.join(", ")} up to 50MB each
+          <p className="text-[13px] text-[var(--app-secondary)]">
+            Accepted formats: {ALLOWED_EXTENSIONS.join(", ")} · Up to 50MB per
+            file
           </p>
         </div>
       </div>
 
       <div className="flex items-center gap-2">
-        <Tag size={16} className="shrink-0 text-[var(--app-secondary)]" />
-        <InputGroup className="max-w-xs">
-          <InputGroup.Prefix>
-            <span className="text-xs text-[var(--app-secondary)]">Category</span>
-          </InputGroup.Prefix>
-          <InputGroup.Input
+        <div className="relative flex w-full items-center sm:max-w-xs">
+          <Tag
+            size={15}
+            className="pointer-events-none absolute left-3 text-[var(--app-secondary)]"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
             value={category}
-            onChange={(e) => setCategory((e.target as HTMLInputElement).value)}
-            placeholder="e.g. Finance, Legal..."
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="Category (e.g. Finance, Legal...)"
             aria-label="Category"
             disabled={isUploading}
             list="category-suggestions"
+            className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] py-2 pl-9 pr-3.5 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)] disabled:opacity-60"
           />
-        </InputGroup>
+        </div>
         {categories.length > 0 && (
           <datalist id="category-suggestions">
             {categories.map((cat) => (
@@ -144,11 +156,16 @@ export function UploadDropzone({ onUploadComplete }: Props) {
           {uploads.map((u) => (
             <div
               key={u.fileName}
-              className="flex items-center gap-3 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] p-3"
+              className="flex items-center gap-3 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] p-3"
             >
-              <FileText size={18} className="shrink-0 text-[var(--app-secondary)]" />
+              <FileText
+                size={18}
+                className="shrink-0 text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
+              />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{u.fileName}</p>
+                <p className="truncate text-sm font-medium text-[var(--app-foreground)]">
+                  {u.fileName}
+                </p>
                 {u.status === "uploading" && (
                   <ProgressBar
                     value={u.progress}
@@ -171,15 +188,18 @@ export function UploadDropzone({ onUploadComplete }: Props) {
               </div>
               <div className="shrink-0">
                 {u.status === "done" && (
-                  <CheckCircle size={18} className="text-[var(--app-success)]" />
+                  <CheckCircle
+                    size={18}
+                    className="text-[var(--app-success)]"
+                  />
                 )}
                 {u.status === "error" && (
                   <AlertCircle size={18} className="text-[var(--app-danger)]" />
                 )}
                 {(u.status === "uploading" || u.status === "processing") && (
-                  <Chip size="sm" variant="soft">
+                  <span className="inline-flex items-center rounded-full bg-[var(--app-surface-container)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-foreground)] tabular-nums">
                     {u.progress}%
-                  </Chip>
+                  </span>
                 )}
               </div>
             </div>

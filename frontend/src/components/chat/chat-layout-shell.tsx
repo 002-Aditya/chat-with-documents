@@ -15,9 +15,11 @@ export function ChatLayoutShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)]">
+    <div className="flex h-[calc(100dvh-6.25rem)] flex-col bg-[var(--app-background)] sm:h-[calc(100dvh-4rem)] md:flex-row">
       <ChatSidebar isMobile={isMobile} />
-      <div className="flex flex-1 flex-col overflow-hidden">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {children}
+      </div>
     </div>
   );
 }
