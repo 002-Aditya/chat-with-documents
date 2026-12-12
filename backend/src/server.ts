@@ -2,7 +2,11 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
+import { bootstrapDatabase } from "./config/database.js";
+import { setupVectorColumn } from "./models/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
+import authRoutes from "./routes/auth.js";
+import resourceRoutes from "./routes/resource.js";
 
 const app = express();
 
@@ -19,12 +23,15 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
-// Routes will be added here after models are set up
+app.use("/api/auth", authRoutes);
+app.use("/api", resourceRoutes);
 
 app.use(errorHandler);
 
 async function start() {
-  // Database bootstrap will be added here
+  await bootstrapDatabase();
+  await setupVectorColumn();
+
   app.listen(env.PORT, () => {
     console.log(`Server running on port ${env.PORT}`);
   });
@@ -34,3 +41,5 @@ start().catch((err) => {
   console.error("Failed to start server:", err);
   process.exit(1);
 });
+
+export { app };
