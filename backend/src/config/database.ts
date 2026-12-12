@@ -1,47 +1,51 @@
 import { Sequelize } from "sequelize";
 import { env } from "./env.js";
 
-export const sequelize = new Sequelize(env.DATABASE_URL, {
+export const sequelize = new Sequelize({
   dialect: "postgres",
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  database: env.DB_NAME,
+  username: env.DB_USER,
+  password: env.DB_PASSWORD,
   logging: env.NODE_ENV === "development" ? console.log : false,
   define: {
     underscored: true,
     timestamps: true,
   },
-  dialectOptions: {
-    useUTC: true,
-  },
 });
 
 /**
  * Connect to the default "postgres" database and create the target database
- * if it doesn't exist yet. This runs before the main sequelize instance connects.
+ * if it doesn't exist yet.
  */
 async function ensureDatabaseExists(): Promise<void> {
-  const url = new URL(env.DATABASE_URL);
-  const dbName = url.pathname.slice(1); // remove leading "/"
-
-  // Connect to the default "postgres" database
-  url.pathname = "/postgres";
-  const adminSequelize = new Sequelize(url.toString(), {
+  const adminDb = new Sequelize({
     dialect: "postgres",
+    host: env.DB_HOST,
+    port: env.DB_PORT,
+    database: "postgres",
+    username: env.DB_USER,
+    password: env.DB_PASSWORD,
     logging: false,
   });
 
   try {
-    const [results] = await adminSequelize.query(
+    await adminDb.authenticate();
+
+    const [results] = (await adminDb.query(
       `SELECT 1 FROM pg_database WHERE datname = $1`,
-      { bind: [dbName] }
-    ) as [Array<Record<string, unknown>>, unknown];
+      { bind: [env.DB_NAME] }
+    )) as [Array<Record<string, unknown>>, unknown];
 
     if (results.length === 0) {
-      // Can't use bind params for CREATE DATABASE, but dbName comes from
-      // our own env config, not user input
-      await adminSequelize.query(`CREATE DATABASE "${dbName}"`);
-      console.log(`Created database "${dbName}"`);
+      await adminDb.query(`CREATE DATABASE "${env.DB_NAME}"`);
+      console.log(`Created database "${env.DB_NAME}"`);
+    } else {
+      console.log(`Database "${env.DB_NAME}" already exists`);
     }
   } finally {
-    await adminSequelize.close();
+    await adminDb.close();
   }
 }
 
@@ -49,15 +53,19 @@ export async function bootstrapDatabase(): Promise<void> {
   // 0. Create the database if it doesn't exist
   await ensureDatabaseExists();
 
-  // 1. Create schemas
+  // 1. Connect to the target database
+  await sequelize.authenticate();
+  console.log("Connected to database");
+
+  // 2. Create schemas
   await sequelize.query("CREATE SCHEMA IF NOT EXISTS auth;");
   await sequelize.query("CREATE SCHEMA IF NOT EXISTS documents;");
   await sequelize.query("CREATE SCHEMA IF NOT EXISTS chat;");
 
-  // 2. Enable pgvector extension
+  // 3. Enable pgvector extension
   await sequelize.query("CREATE EXTENSION IF NOT EXISTS vector;");
 
-  // 3. Sync all models
+  // 4. Sync all models
   await sequelize.sync({ alter: env.NODE_ENV === "development" });
 
   console.log("Database bootstrapped successfully");

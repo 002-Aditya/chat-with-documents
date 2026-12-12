@@ -8,7 +8,11 @@ const envSchema = z.object({
     .default("development"),
   FRONTEND_URL: z.string().url().default("http://localhost:3000"),
 
-  DATABASE_URL: z.string().url(),
+  DB_HOST: z.string().default("localhost"),
+  DB_PORT: z.coerce.number().default(5432),
+  DB_NAME: z.string().default("chat_documents"),
+  DB_USER: z.string().default("postgres"),
+  DB_PASSWORD: z.string().default("postgres"),
 
   JWT_SECRET: z.string().min(16),
   JWT_REFRESH_SECRET: z.string().min(16),
