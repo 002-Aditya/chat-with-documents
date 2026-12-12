@@ -15,6 +15,11 @@ const deleteSchema = z.object({
   document_id: z.string().uuid(),
 });
 
+const categorySchema = z.object({
+  document_id: z.string().uuid(),
+  category: z.string().trim().max(100).nullable(),
+});
+
 router.post(
   "/:action",
   authenticate,
@@ -94,6 +99,25 @@ router.post(
           }
 
           res.json({ message: "Document deleted" });
+          return;
+        }
+        case "category": {
+          const body = categorySchema.parse(req.body);
+          const doc = await Document.findOne({
+            where: { document_id: body.document_id, user_id: userId },
+          });
+          if (!doc) throw new NotFoundError("Document not found");
+
+          const nextCategory = body.category && body.category.length > 0 ? body.category : null;
+          doc.category = nextCategory;
+          await doc.save();
+
+          res.json({
+            document: {
+              document_id: doc.document_id,
+              category: doc.category,
+            },
+          });
           return;
         }
         default:
