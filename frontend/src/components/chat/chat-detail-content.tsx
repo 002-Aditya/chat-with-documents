@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef, type FormEvent } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { Skeleton } from "@heroui/react";
-import { getChat, getChatStreamUrl } from "@/lib/api/chat";
-import type { Chat, Citation } from "@/types";
+import { getConversationHistory, getChatStreamUrl, getAccessToken } from "@/lib/api";
+import type { ChatMessage, MessageCitation } from "@/types";
 import { MessageItem } from "@/components/chat/message-item";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { SourcePanel } from "@/components/chat/source-panel";
@@ -23,29 +23,46 @@ function getMessageText(msg: { parts: Array<{ type: string; text?: string }> }):
 
 export function ChatDetailContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const chatId = params.id as string;
-  const [chat, setChat] = useState<Chat | null>(null);
+  const initialQuestion = searchParams.get("q");
+  const [history, setHistory] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
+  const [selectedCitation, setSelectedCitation] = useState<MessageCitation | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const sentInitialRef = useRef(false);
 
   const { messages, sendMessage, status, stop } = useChat({
     id: chatId,
     transport: new DefaultChatTransport({
       api: getChatStreamUrl(),
-      body: { chatId },
+      headers: () => {
+        const token = getAccessToken();
+        return token ? { Authorization: `Bearer ${token}` } : {} as Record<string, string>;
+      },
+      body: { conversation_id: chatId },
     }),
   });
 
   useEffect(() => {
-    getChat(chatId)
-      .then(setChat)
+    getConversationHistory(chatId)
+      .then(({ messages: msgs }) => {
+        setHistory(msgs);
+      })
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load"))
       .finally(() => setLoading(false));
   }, [chatId]);
+
+  // Send initial question if navigated from new chat
+  useEffect(() => {
+    if (!loading && initialQuestion && !sentInitialRef.current && history.length === 0) {
+      sentInitialRef.current = true;
+      sendMessage({ text: initialQuestion });
+    }
+  }, [loading, initialQuestion, history.length, sendMessage]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -57,7 +74,7 @@ export function ChatDetailContent() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, chat]);
+  }, [messages, history]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -84,14 +101,12 @@ export function ChatDetailContent() {
     );
   }
 
-  const historicalMessages = chat?.messages ?? [];
-
   return (
     <div className="flex h-full">
       <div className="flex flex-1 flex-col">
         <div className="flex-1 overflow-y-auto p-4">
           <div className="mx-auto flex max-w-3xl flex-col gap-4">
-            {historicalMessages.map((msg) => (
+            {history.map((msg) => (
               <MessageItem
                 key={msg.id}
                 message={msg}
@@ -106,6 +121,8 @@ export function ChatDetailContent() {
                   id: msg.id,
                   role: msg.role as "user" | "assistant",
                   content: getMessageText(msg),
+                  isRefusal: false,
+                  citations: [],
                   createdAt: new Date().toISOString(),
                 }}
                 onCitationClick={setSelectedCitation}

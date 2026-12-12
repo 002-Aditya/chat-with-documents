@@ -1,42 +1,29 @@
 "use client";
 
 import { Button, Card, Drawer } from "@heroui/react";
-import { X, FileText, AlertCircle } from "lucide-react";
-import type { Citation } from "@/types";
+import { X, FileText } from "lucide-react";
+import type { MessageCitation } from "@/types";
 
 interface Props {
-  citation: Citation | null;
+  citation: MessageCitation | null;
   isOpen: boolean;
   onClose: () => void;
   isMobile: boolean;
 }
 
-function SourceContent({ citation }: { citation: Citation }) {
-  if (citation.isDeleted) {
-    return (
-      <div className="flex flex-col items-center gap-3 py-8 text-center">
-        <AlertCircle size={32} className="text-[var(--app-danger)]" />
-        <p className="font-medium">Source deleted</p>
-        <p className="text-sm text-[var(--app-secondary)]">
-          This document has been removed.
-        </p>
-      </div>
-    );
-  }
-
+function SourceContent({ citation }: { citation: MessageCitation }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <FileText size={18} className="text-[var(--app-secondary)]" />
         <div>
-          <p className="font-medium">{citation.documentName}</p>
           <p className="text-sm text-[var(--app-secondary)]">
-            Page {citation.page}
+            Page {citation.pageNumber}
           </p>
         </div>
       </div>
       <div className="rounded-lg border-l-4 border-[var(--app-primary)] bg-[var(--app-surface)] p-4">
-        <p className="text-sm italic leading-relaxed">&ldquo;{citation.quote}&rdquo;</p>
+        <p className="text-sm italic leading-relaxed">&ldquo;{citation.quotedSnippet}&rdquo;</p>
       </div>
     </div>
   );

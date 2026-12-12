@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button, Drawer, Skeleton } from "@heroui/react";
 import { Plus, MessageSquare, Menu, X } from "lucide-react";
-import { getChats } from "@/lib/api/chat";
-import type { Chat } from "@/types";
+import { getConversations } from "@/lib/api";
+import type { Conversation } from "@/types";
 import { useOverlayState } from "@heroui/react";
 
 interface Props {
@@ -15,13 +15,13 @@ interface Props {
 
 export function ChatSidebar({ isMobile }: Props) {
   const pathname = usePathname();
-  const [chats, setChats] = useState<Chat[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const drawerState = useOverlayState();
 
   useEffect(() => {
-    getChats()
-      .then(setChats)
+    getConversations()
+      .then(setConversations)
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -51,18 +51,18 @@ export function ChatSidebar({ isMobile }: Props) {
               <Skeleton key={i} className="h-10 w-full rounded-lg" />
             ))}
           </div>
-        ) : chats.length === 0 ? (
+        ) : conversations.length === 0 ? (
           <p className="p-3 text-center text-sm text-[var(--app-secondary)]">
             No conversations yet
           </p>
         ) : (
           <div className="flex flex-col gap-1">
-            {chats.map((chat) => {
-              const isActive = pathname === `/chat/${chat.id}`;
+            {conversations.map((conv) => {
+              const isActive = pathname === `/chat/${conv.id}`;
               return (
                 <Link
-                  key={chat.id}
-                  href={`/chat/${chat.id}`}
+                  key={conv.id}
+                  href={`/chat/${conv.id}`}
                   onClick={() => isMobile && drawerState.close()}
                   className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors ${
                     isActive
@@ -71,7 +71,7 @@ export function ChatSidebar({ isMobile }: Props) {
                   }`}
                 >
                   <MessageSquare size={14} className="shrink-0" />
-                  <span className="truncate">{chat.title}</span>
+                  <span className="truncate">{conv.title}</span>
                 </Link>
               );
             })}
