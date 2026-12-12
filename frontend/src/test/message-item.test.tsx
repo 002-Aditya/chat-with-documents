@@ -122,4 +122,28 @@ describe("MessageItem copy button", () => {
     fireEvent.click(retryBtn);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it("renders a Retry button on 'Not found in your documents' refusal responses", () => {
+    const onRetry = vi.fn();
+
+    render(
+      <MessageItem
+        onRetry={onRetry}
+        message={{
+          id: "m5",
+          role: "assistant",
+          content:
+            "Based on the provided context, there is no relevant information available.",
+          isRefusal: true,
+          citations: [],
+          createdAt: "",
+        }}
+      />
+    );
+
+    expect(screen.getByText("Not found in your documents")).toBeInTheDocument();
+    const retryBtn = screen.getByRole("button", { name: /retry/i });
+    fireEvent.click(retryBtn);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });
