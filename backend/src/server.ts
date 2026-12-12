@@ -8,6 +8,7 @@ import { errorHandler } from "./middleware/error-handler.js";
 import authRoutes from "./routes/auth.js";
 import resourceRoutes from "./routes/resource.js";
 import documentRoutes from "./routes/documents.js";
+import chatRoutes from "./routes/chat.js";
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.get("/health", (_req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/documents", documentRoutes);
+app.use("/api/chat", chatRoutes);
 app.use("/api", resourceRoutes);
 
 app.use(errorHandler);
