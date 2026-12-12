@@ -26,7 +26,11 @@ services:
       PORT: 3001
       NODE_ENV: development
       FRONTEND_URL: http://localhost:3000
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/chat_documents
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: chat_documents
+      DB_USER: postgres
+      DB_PASSWORD: postgres
       JWT_SECRET: dev-jwt-secret-change-in-production
       JWT_REFRESH_SECRET: dev-refresh-secret-change-in-production
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
