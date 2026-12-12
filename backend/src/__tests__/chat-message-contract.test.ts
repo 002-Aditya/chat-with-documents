@@ -21,6 +21,7 @@ const aiMessageSchema = z.object({
 const messageSchema = z
   .object({
     conversation_id: z.string().uuid(),
+    category: z.string().trim().max(100).nullish(),
     message: z.string().min(1).max(10000).optional(),
     messages: z.array(aiMessageSchema).optional(),
   })
@@ -58,7 +59,10 @@ app.post("/api/chat/message", (req, res) => {
     res.status(400).json({ error: { message: "No user message found", code: "BAD_REQUEST" } });
     return;
   }
-  res.json({ extracted: text });
+  res.json({
+    extracted: text,
+    category: result.data.category && result.data.category.length > 0 ? result.data.category : null,
+  });
 });
 
 const CONV_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
@@ -134,5 +138,19 @@ describe("POST /api/chat/message contract", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.extracted).toBe("Fallback content");
+  });
+
+  it("accepts optional category and normalizes blank category to null", async () => {
+    const withCat = await request(app)
+      .post("/api/chat/message")
+      .send({ conversation_id: CONV_ID, message: "Hello", category: " Finance " });
+    expect(withCat.status).toBe(200);
+    expect(withCat.body.category).toBe("Finance");
+
+    const blankCat = await request(app)
+      .post("/api/chat/message")
+      .send({ conversation_id: CONV_ID, message: "Hello", category: "   " });
+    expect(blankCat.status).toBe(200);
+    expect(blankCat.body.category).toBeNull();
   });
 });

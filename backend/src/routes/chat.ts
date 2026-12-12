@@ -27,6 +27,7 @@ const aiMessageSchema = z.object({
 
 const messageSchema = z.object({
   conversation_id: z.string().uuid(),
+  category: z.string().trim().max(100).nullish(),
   // Accept either a plain message string or the AI SDK messages[] array
   message: z.string().min(1).max(10000).optional(),
   messages: z.array(aiMessageSchema).optional(),
@@ -81,7 +82,8 @@ router.post("/:action", authenticate, async (req: Request, res: Response, next: 
       case "message": {
         const body = messageSchema.parse(req.body);
         const userMessage = extractUserMessage(body);
-        await chatService.streamAnswer(userId, body.conversation_id, userMessage, res);
+        const category = body.category && body.category.length > 0 ? body.category : undefined;
+        await chatService.streamAnswer(userId, body.conversation_id, userMessage, res, category);
         return;
       }
       default:

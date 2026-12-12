@@ -1,6 +1,5 @@
 import { sequelize } from "../config/database.js";
 import { embedSingle } from "./embedding.js";
-import { EMBEDDING_DIM } from "../models/index.js";
 
 export interface RetrievedChunk {
   document_chunk_id: string;
@@ -18,12 +17,19 @@ const MIN_SIMILARITY = 0.35;
 export async function searchChunks(
   userId: string,
   query: string,
-  topK = TOP_K
+  topK = TOP_K,
+  category?: string
 ): Promise<RetrievedChunk[]> {
   const queryEmbedding = await embedSingle(query);
   const embeddingStr = `[${queryEmbedding.join(",")}]`;
 
-  const [results] = await sequelize.query(
+  const bind: unknown[] = [embeddingStr, userId, topK];
+  const categoryFilter = category ? `AND d.category = $4` : "";
+  if (category) {
+    bind.push(category);
+  }
+
+  const [results] = (await sequelize.query(
     `
     SELECT
       dc.document_chunk_id,
@@ -41,13 +47,14 @@ export async function searchChunks(
       ON d.document_id = dv.document_id
       AND d.deleted_at IS NULL
     WHERE dc.user_id = $2
+      ${categoryFilter}
     ORDER BY dc.embedding <=> $1::vector
     LIMIT $3
     `,
     {
-      bind: [embeddingStr, userId, topK],
+      bind,
     }
-  ) as [RetrievedChunk[], unknown];
+  )) as [RetrievedChunk[], unknown];
 
   return results.filter((r) => r.similarity >= MIN_SIMILARITY);
 }
