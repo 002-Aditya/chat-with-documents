@@ -52,18 +52,26 @@ describe("ChatCategorySelector", () => {
     ]);
   });
 
-  it("renders categories and updates selection with ready count", async () => {
+  it("renders HeroUI Select with categories and updates selection", async () => {
     const onChange = vi.fn();
     renderWithQuery(<ChatCategorySelector value="" onChange={onChange} />);
 
-    const select = await screen.findByLabelText("Select document category");
     await waitFor(() => {
-      expect(screen.getByText("Engineering")).toBeInTheDocument();
-      expect(screen.getByText("Finance")).toBeInTheDocument();
+      expect(screen.getByText("2 ready documents in scope")).toBeInTheDocument();
     });
-    expect(screen.getByText("2 ready documents in scope")).toBeInTheDocument();
 
-    fireEvent.change(select, { target: { value: "Finance" } });
+    const trigger = screen.getByRole("button", {
+      name: /select document category/i,
+    });
+    expect(trigger).toHaveTextContent("All categories");
+
+    fireEvent.click(trigger);
+
+    const financeOption = await screen.findByRole("option", {
+      name: "Finance",
+    });
+    fireEvent.click(financeOption);
+
     expect(onChange).toHaveBeenCalledWith("Finance");
   });
 
