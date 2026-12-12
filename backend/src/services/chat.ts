@@ -67,13 +67,6 @@ export async function streamAnswer(
   });
   if (!conversation) throw new NotFoundError("Conversation not found");
 
-  // Save user message
-  await Message.create({
-    conversation_id: conversationId,
-    role: "user",
-    content: userMessage,
-  });
-
   // Detect broad queries (overviews, summaries, "what documents do I have")
   const broadPatterns = [
     /overview/i, /summar/i, /what.*document/i, /all.*document/i,
@@ -82,26 +75,33 @@ export async function streamAnswer(
   ];
   const isBroadQuery = broadPatterns.some((p) => p.test(userMessage));
 
-  // Retrieve relevant chunks (optionally scoped to a document category)
-  // For broad queries, use per-document distribution so every document is represented
-  const chunks = await searchChunks(userId, userMessage, undefined, category, isBroadQuery);
+  // Fetch prior history (before saving new message) and retrieve chunks in parallel
+  const [priorHistory, chunks] = await Promise.all([
+    Message.findAll({
+      where: { conversation_id: conversationId },
+      order: [["created_at", "ASC"]],
+      limit: 20,
+    }),
+    searchChunks(userId, userMessage, undefined, category, isBroadQuery),
+  ]);
+
+  // Save user message (non-blocking — don't await before streaming)
+  const saveUserMsg = Message.create({
+    conversation_id: conversationId,
+    role: "user",
+    content: userMessage,
+  });
+
   const contextBlock = buildContextBlock(chunks);
   const isWeak = chunks.length === 0;
 
-  // Get conversation history for context
-  const history = await Message.findAll({
-    where: { conversation_id: conversationId },
-    order: [["created_at", "ASC"]],
-    limit: 20,
-  });
-
-  const historyMessages: Array<{ role: "user" | "assistant"; content: string }> = history.map(
+  const historyMessages: Array<{ role: "user" | "assistant"; content: string }> = priorHistory.map(
     (m) => ({ role: m.role, content: m.content })
   );
 
   // Build the messages for the LLM
   const messages: Array<{ role: "user" | "assistant"; content: string }> = [
-    ...historyMessages.slice(0, -1), // exclude the latest user message, we add it with context
+    ...historyMessages,
     {
       role: "user" as const,
       content: `Context from documents:\n\n${contextBlock}\n\nUser question: ${userMessage}`,
@@ -141,7 +141,7 @@ export async function streamAnswer(
       model: getChatModel(),
       system: SYSTEM_PROMPT,
       messages,
-      maxTokens: isBroadQuery ? 4096 : 2048,
+      maxTokens: 2048,
     });
 
     // Iterate fullStream rather than textStream so provider stream errors aren't silently dropped
@@ -201,6 +201,9 @@ export async function streamAnswer(
     res.end();
   }
 
+  // Ensure user message is saved before assistant message (ordering)
+  await saveUserMsg;
+
   // Save assistant message
   const assistantMsg = await Message.create({
     conversation_id: conversationId,
@@ -223,7 +226,7 @@ export async function streamAnswer(
   }
 
   // Update conversation title if it's the first message
-  if (history.length <= 1) {
+  if (priorHistory.length === 0) {
     const newTitle = userMessage.slice(0, 100);
     await conversation.update({ title: newTitle });
   }

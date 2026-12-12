@@ -1,18 +1,29 @@
 import { pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
 
 let embedder: FeatureExtractionPipeline | null = null;
+let embedderPromise: Promise<FeatureExtractionPipeline> | null = null;
 
 const MODEL_NAME = "Xenova/bge-small-en-v1.5";
 
 async function getEmbedder(): Promise<FeatureExtractionPipeline> {
-  if (!embedder) {
-    console.log(`Loading embedding model: ${MODEL_NAME}...`);
-    embedder = await pipeline("feature-extraction", MODEL_NAME, {
-      dtype: "fp32",
-    });
-    console.log("Embedding model loaded");
+  if (embedder) return embedder;
+  if (!embedderPromise) {
+    embedderPromise = (async () => {
+      console.log(`Loading embedding model: ${MODEL_NAME}...`);
+      const model = await pipeline("feature-extraction", MODEL_NAME, {
+        dtype: "fp32",
+      });
+      embedder = model;
+      console.log("Embedding model loaded");
+      return model;
+    })();
   }
-  return embedder;
+  return embedderPromise;
+}
+
+/** Call at server startup to preload the model so first query is fast */
+export function preloadEmbeddingModel(): void {
+  getEmbedder().catch((err) => console.error("Failed to preload embedding model:", err));
 }
 
 export async function embed(texts: string[]): Promise<number[][]> {
