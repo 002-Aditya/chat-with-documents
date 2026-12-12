@@ -3,13 +3,12 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  avatarUrl?: string;
   createdAt: string;
 }
 
 export interface AuthResponse {
+  accessToken: string;
   user: User;
-  token: string;
 }
 
 export interface LoginPayload {
@@ -24,37 +23,25 @@ export interface SignupPayload {
 }
 
 // ── Documents ────────────────────────────────────────────────
-export type DocumentStatus = "processing" | "ready" | "failed";
-export type DocumentCategory =
-  | "policy"
-  | "employee"
-  | "inventory"
-  | "finance"
-  | "legal"
-  | "technical"
-  | "other";
+export type ProcessingStatus = "pending" | "processing" | "ready" | "failed";
 
 export interface DocumentVersion {
   id: string;
-  version: number;
+  versionNumber: number;
   fileName: string;
-  pages: number;
-  uploadedAt: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  processingStatus: ProcessingStatus;
+  pageCount: number | null;
   isActive: boolean;
+  createdAt: string;
 }
 
 export interface Document {
   id: string;
-  name: string;
-  fileName: string;
-  category: DocumentCategory;
-  status: DocumentStatus;
-  pages: number;
-  version: number;
-  summary?: string;
-  suggestedQuestions?: string[];
-  versions: DocumentVersion[];
-  uploadedAt: string;
+  title: string;
+  activeVersion: DocumentVersion | null;
+  createdAt: string;
   updatedAt: string;
 }
 
@@ -66,30 +53,24 @@ export interface UploadProgress {
 }
 
 // ── Chat ─────────────────────────────────────────────────────
-export interface Citation {
-  id: number;
-  documentId: string;
-  documentName: string;
-  page: number;
-  quote: string;
-  isDeleted?: boolean;
+export interface MessageCitation {
+  id: string;
+  pageNumber: number;
+  quotedSnippet: string;
 }
 
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
-  citations?: Citation[];
-  searchedFiles?: string[];
-  isNotFound?: boolean;
+  isRefusal: boolean;
+  citations: MessageCitation[];
   createdAt: string;
 }
 
-export interface Chat {
+export interface Conversation {
   id: string;
   title: string;
-  documentScope: string[] | "all";
-  messages: ChatMessage[];
   createdAt: string;
   updatedAt: string;
 }
@@ -99,11 +80,4 @@ export interface ApiError {
   message: string;
   code?: string;
   status?: number;
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  pageSize: number;
 }
