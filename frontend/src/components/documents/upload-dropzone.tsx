@@ -9,6 +9,7 @@ import {
   AlertCircle,
   CheckCircle,
   Tag,
+  X,
 } from "lucide-react";
 import {
   uploadDocument,
@@ -16,7 +17,7 @@ import {
   MAX_FILE_SIZE,
   ALLOWED_EXTENSIONS,
 } from "@/lib/api";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UploadProgress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
 
@@ -29,6 +30,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
   const [isUploading, setIsUploading] = useState(false);
   const [category, setCategory] = useState("");
   const { success, error } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
@@ -69,6 +71,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
 
       if (succeeded > 0) {
         success(`${succeeded} file${succeeded > 1 ? "s" : ""} uploaded`);
+        queryClient.invalidateQueries({ queryKey: ["categories"] });
       }
       if (failed > 0) {
         error(`${failed} file${failed > 1 ? "s" : ""} failed`);
@@ -79,7 +82,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
       setCategory("");
       setTimeout(() => setUploads([]), 3000);
     },
-    [onUploadComplete, success, error, category]
+    [onUploadComplete, queryClient, success, error, category]
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -97,6 +100,79 @@ export function UploadDropzone({ onUploadComplete }: Props) {
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Category selection before upload */}
+      <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-4 py-2.5">
+        <label
+          htmlFor="upload-category"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--app-foreground)]"
+        >
+          <Tag
+            size={14}
+            className="text-[var(--app-primary)] dark:text-[var(--app-secondary)]"
+            aria-hidden="true"
+          />
+          Category
+          <span className="font-normal text-[var(--app-secondary)]">
+            (optional)
+          </span>
+        </label>
+
+        <div className="relative flex flex-1 items-center sm:max-w-xs">
+          <input
+            id="upload-category"
+            type="text"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            placeholder="Add category (e.g. Finance, Legal...)"
+            aria-label="Category"
+            disabled={isUploading}
+            maxLength={100}
+            list="category-suggestions"
+            className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-background)] py-1.5 pl-3 pr-8 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)] disabled:opacity-60"
+          />
+          {category && !isUploading && (
+            <button
+              type="button"
+              onClick={() => setCategory("")}
+              aria-label="Clear category"
+              className="absolute right-2 rounded-full p-0.5 text-[var(--app-secondary)] hover:text-[var(--app-foreground)]"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {categories.length > 0 && (
+          <>
+            <datalist id="category-suggestions">
+              {categories.map((cat) => (
+                <option key={cat} value={cat} />
+              ))}
+            </datalist>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {categories.slice(0, 6).map((cat) => {
+                const isSelected = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    disabled={isUploading}
+                    onClick={() => setCategory(isSelected ? "" : cat)}
+                    className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors duration-120 ${
+                      isSelected
+                        ? "border-[var(--app-primary)] bg-[var(--app-primary)] text-[var(--app-primary-foreground)]"
+                        : "border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] text-[var(--app-secondary)] hover:text-[var(--app-foreground)] dark:text-[var(--app-foreground)]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
       <div
         {...getRootProps()}
         className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-6 py-7 text-center transition-colors duration-120 sm:py-8 ${
@@ -122,33 +198,6 @@ export function UploadDropzone({ onUploadComplete }: Props) {
             file
           </p>
         </div>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <div className="relative flex w-full items-center sm:max-w-xs">
-          <Tag
-            size={15}
-            className="pointer-events-none absolute left-3 text-[var(--app-secondary)]"
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            placeholder="Category (e.g. Finance, Legal...)"
-            aria-label="Category"
-            disabled={isUploading}
-            list="category-suggestions"
-            className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] py-2 pl-9 pr-3.5 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)] disabled:opacity-60"
-          />
-        </div>
-        {categories.length > 0 && (
-          <datalist id="category-suggestions">
-            {categories.map((cat) => (
-              <option key={cat} value={cat} />
-            ))}
-          </datalist>
-        )}
       </div>
 
       {uploads.length > 0 && (

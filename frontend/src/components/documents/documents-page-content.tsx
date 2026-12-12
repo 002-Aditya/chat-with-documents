@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { Search, FileText } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getDocuments } from "@/lib/api";
 import { DocumentTable } from "@/components/documents/document-table";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
@@ -12,6 +12,12 @@ import { ErrorState } from "@/components/states/error-state";
 export function DocumentsPageContent() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const queryClient = useQueryClient();
+
+  function refreshAll() {
+    refetch();
+    queryClient.invalidateQueries({ queryKey: ["categories"] });
+  }
 
   const {
     data: docs = [],
@@ -165,7 +171,8 @@ export function DocumentsPageContent() {
           <DocumentTable
             documents={filteredDocs}
             isLoading={loading}
-            onRefresh={() => refetch()}
+            availableCategories={categories}
+            onRefresh={refreshAll}
           />
         )}
       </div>

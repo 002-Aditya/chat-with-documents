@@ -4,11 +4,14 @@ import { DocumentTable } from "@/components/documents/document-table";
 import type { Document } from "@/types";
 
 const mockDeleteDocument = vi.fn();
+const mockUpdateDocumentCategory = vi.fn();
 const mockSuccess = vi.fn();
 const mockError = vi.fn();
 
 vi.mock("@/lib/api", () => ({
   deleteDocument: (...args: unknown[]) => mockDeleteDocument(...args),
+  updateDocumentCategory: (...args: unknown[]) =>
+    mockUpdateDocumentCategory(...args),
 }));
 
 vi.mock("@/hooks/use-toast", () => ({
@@ -43,6 +46,10 @@ describe("DocumentTable delete flow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDeleteDocument.mockResolvedValue(undefined);
+    mockUpdateDocumentCategory.mockResolvedValue({
+      documentId: sampleDocs[0].id,
+      category: "Finance",
+    });
   });
 
   it("opens the delete modal inside the backdrop and deletes the document", async () => {
@@ -131,5 +138,32 @@ describe("DocumentTable delete flow", () => {
       expect(mockError).toHaveBeenCalledWith("Failed to delete document");
     });
     expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  it("opens the category modal and saves a new category", async () => {
+    const onRefresh = vi.fn();
+    render(
+      <DocumentTable
+        documents={sampleDocs}
+        isLoading={false}
+        onRefresh={onRefresh}
+        availableCategories={["Engineering"]}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Add category for Quarterly Report"));
+
+    const input = await screen.findByLabelText("Document category");
+    fireEvent.change(input, { target: { value: "Finance" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save category" }));
+
+    await waitFor(() => {
+      expect(mockUpdateDocumentCategory).toHaveBeenCalledWith(
+        sampleDocs[0].id,
+        "Finance"
+      );
+    });
+    expect(mockSuccess).toHaveBeenCalledWith("Category updated");
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });
