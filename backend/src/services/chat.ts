@@ -56,7 +56,8 @@ export async function streamAnswer(
   userId: string,
   conversationId: string,
   userMessage: string,
-  res: Response
+  res: Response,
+  category?: string
 ): Promise<void> {
   // Verify conversation ownership
   const conversation = await Conversation.findOne({
@@ -71,8 +72,8 @@ export async function streamAnswer(
     content: userMessage,
   });
 
-  // Retrieve relevant chunks
-  const chunks = await searchChunks(userId, userMessage);
+  // Retrieve relevant chunks (optionally scoped to a document category)
+  const chunks = await searchChunks(userId, userMessage, undefined, category);
   const contextBlock = buildContextBlock(chunks);
   const isWeak = chunks.length === 0;
 
