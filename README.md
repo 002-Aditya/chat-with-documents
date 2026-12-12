@@ -5,9 +5,9 @@ A RAG-powered application that lets users upload PDF/TXT documents and chat with
 ## Quick Start (Docker)
 
 ```bash
-# Set your R2 and Anthropic credentials
+# Set your R2 and LLM credentials
 cp backend/.env.example backend/.env
-# Edit backend/.env with your actual values
+# Edit backend/.env — pick an LLM_PROVIDER and set your key
 
 # Start Postgres (pgvector) + backend
 docker compose up --build
@@ -35,7 +35,7 @@ The frontend lives in `/frontend` and is built with:
 ```bash
 cd frontend
 npm install --legacy-peer-deps
-cp .env.example .env.local   # NEXT_PUBLIC_USE_MOCKS=true by default
+cp .env.example .env.local   # BACKEND_URL defaults to localhost:3001
 npm run dev
 ```
 
@@ -51,10 +51,9 @@ npm run dev
 
 ### Environment Variables
 
-| Variable                 | Description                          | Default |
-| ------------------------ | ------------------------------------ | ------- |
-| `NEXT_PUBLIC_API_URL`    | Backend API base URL                 | (none)  |
-| `NEXT_PUBLIC_USE_MOCKS`  | Use mock API layer (no backend needed) | `true`  |
+| Variable       | Description                | Default                  |
+| -------------- | -------------------------- | ------------------------ |
+| `BACKEND_URL`  | Backend API base URL       | `http://localhost:3001`  |
 
 ### Folder Structure
 
@@ -63,14 +62,13 @@ frontend/src/
   app/
     (auth)/          # /login, /signup, /forgot-password
     (app)/           # /documents, /chat, /settings (auth-guarded)
-    api/mock-chat/   # Mock streaming chat endpoint
   components/
     layout/          # Header, ThemeToggle, AuthGuard, Providers
     chat/            # MessageItem, CitationChip, SourcePanel, ChatComposer, ChatSidebar
     documents/       # DocumentTable, UploadDropzone
     states/          # EmptyState, ErrorState
   hooks/             # useAuth, useToast
-  lib/api/           # Mock API layer (auth, documents, chat, mock-data)
+  lib/api.ts         # Unified API client (auth, documents, chat)
   styles/
     theme.css        # Single theme file — ALL color/typography tokens live here
   test/              # Unit tests
@@ -106,7 +104,7 @@ The backend lives in `/backend` and provides the RAG API:
 - **TypeScript**, **Express**, **Sequelize** (PostgreSQL + pgvector)
 - **Cloudflare R2** for file storage via `@aws-sdk/client-s3`
 - **transformers.js** (`bge-small-en-v1.5`) for local embeddings — no paid API key
-- **Claude** (Anthropic SDK) for generating cited answers
+- **Provider-agnostic LLM** via Vercel AI SDK (OpenAI, Gemini, Anthropic, Groq, OpenRouter, Ollama)
 - **JWT** access tokens + rotating **httpOnly refresh cookies**
 
 ### Getting Started (without Docker)
@@ -114,7 +112,7 @@ The backend lives in `/backend` and provides the RAG API:
 ```bash
 cd backend
 npm install
-cp .env.example .env    # fill in your R2 + Anthropic credentials
+cp .env.example .env    # pick an LLM_PROVIDER and fill in credentials
 npm run dev             # requires a running Postgres with pgvector
 ```
 
@@ -152,7 +150,7 @@ backend/src/
     chat/          # Conversation, Message, MessageCitation
   middleware/      # authenticate, error-handler, rate-limit, validate
   routes/          # auth, resource, documents, chat
-  services/        # auth, storage (R2), ingestion, embedding, retrieval, chat, purge
+  services/        # auth, storage (R2), ingestion, embedding, retrieval, llm, chat, purge
   utils/           # error classes
   server.ts        # Express app entry point
 ```
