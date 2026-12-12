@@ -150,4 +150,36 @@ describe("ChatDetailContent", () => {
     expect(mockClearError).toHaveBeenCalled();
     expect(mockSendMessage).toHaveBeenCalledWith({ text: "Summarize pricing" });
   });
+
+  it("retries an assistant error message response via regenerate", async () => {
+    mockChatState = {
+      messages: [
+        {
+          id: "u1",
+          role: "user",
+          parts: [{ type: "text", text: "Describe billing services." }],
+        },
+        {
+          id: "a1",
+          role: "assistant",
+          parts: [
+            {
+              type: "text",
+              text: "I encountered an error while generating a response. Please try again.",
+            },
+          ],
+        },
+      ],
+      status: "ready",
+      error: undefined,
+    };
+
+    renderDetail();
+
+    const retryBtn = await screen.findByRole("button", { name: /retry/i });
+    fireEvent.click(retryBtn);
+
+    expect(mockClearError).toHaveBeenCalled();
+    expect(mockRegenerate).toHaveBeenCalledWith({ messageId: "a1" });
+  });
 });

@@ -192,9 +192,27 @@ export function ChatDetailContent() {
 
       <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-          {history.map((msg) => (
-            <MessageItem key={msg.id} message={msg} />
-          ))}
+          {history.map((msg, idx) => {
+            const prevUserMsg =
+              msg.role === "assistant"
+                ? [...history.slice(0, idx)].reverse().find((m) => m.role === "user")
+                : undefined;
+            return (
+              <MessageItem
+                key={msg.id}
+                message={msg}
+                retryDisabled={isBusy}
+                onRetry={
+                  prevUserMsg
+                    ? () => {
+                        clearError();
+                        sendMessage({ text: prevUserMsg.content });
+                      }
+                    : undefined
+                }
+              />
+            );
+          })}
 
           {messages.map((msg) => {
             const content = getMessageText(msg);
@@ -204,6 +222,11 @@ export function ChatDetailContent() {
             return (
               <MessageItem
                 key={msg.id}
+                retryDisabled={isBusy}
+                onRetry={() => {
+                  clearError();
+                  void regenerate({ messageId: msg.id });
+                }}
                 message={{
                   id: msg.id,
                   role: msg.role as "user" | "assistant",
