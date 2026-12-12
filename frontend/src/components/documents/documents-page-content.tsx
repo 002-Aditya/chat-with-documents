@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { Search, FileText } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getDocuments } from "@/lib/api";
+import { CategorySelect } from "@/components/documents/category-select";
 import { DocumentTable } from "@/components/documents/document-table";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
 import { EmptyState } from "@/components/states/empty-state";
@@ -116,19 +117,14 @@ export function DocumentsPageContent() {
         </div>
 
         {categories.length > 0 && (
-          <select
+          <CategorySelect
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            aria-label="Filter by category"
-            className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-3.5 py-2 text-sm text-[var(--app-foreground)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)] sm:w-auto"
-          >
-            <option value="">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedCategory}
+            categories={categories}
+            ariaLabel="Filter by category"
+            className="w-full sm:w-48"
+            triggerClassName="h-[38px] min-h-[38px]"
+          />
         )}
       </div>
 

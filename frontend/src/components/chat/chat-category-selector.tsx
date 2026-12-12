@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Tag } from "lucide-react";
 import { getCategories, getDocuments } from "@/lib/api";
+import { CategorySelect } from "@/components/documents/category-select";
 
 interface Props {
   value: string;
@@ -33,29 +34,19 @@ export function ChatCategorySelector({ value, onChange, disabled }: Props) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--app-outline-variant)]/60 bg-[var(--app-background)] px-4 py-2.5 sm:px-8">
       <div className="flex w-full items-center gap-2 sm:w-auto">
-        <label
-          htmlFor="chat-category-select"
-          className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--app-secondary)]"
-        >
+        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-[var(--app-secondary)]">
           <Tag size={14} aria-hidden="true" />
           <span className="hidden sm:inline">Category</span>
-        </label>
+        </span>
 
-        <select
-          id="chat-category-select"
+        <CategorySelect
           value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled}
-          aria-label="Select document category"
-          className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-3 py-1.5 text-sm text-[var(--app-foreground)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)] disabled:opacity-60 sm:min-w-[220px] sm:w-auto"
-        >
-          <option value="">All categories</option>
-          {categories.map((cat) => (
-            <option key={cat} value={cat}>
-              {cat}
-            </option>
-          ))}
-        </select>
+          onChange={onChange}
+          categories={categories}
+          ariaLabel="Select document category"
+          isDisabled={disabled}
+          className="w-full sm:w-56"
+        />
 
         {value && !disabled && (
           <button
