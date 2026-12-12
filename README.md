@@ -2,6 +2,21 @@
 
 A RAG-powered application that lets users upload PDF/TXT documents and chat with them, receiving answers grounded in their content with inline citations.
 
+## Quick Start (Docker)
+
+```bash
+# Set your R2 and Anthropic credentials
+cp backend/.env.example backend/.env
+# Edit backend/.env with your actual values
+
+# Start Postgres (pgvector) + backend
+docker compose up --build
+```
+
+The backend runs on `http://localhost:3001`, Postgres on port `5432`.
+
+---
+
 ## Frontend
 
 The frontend lives in `/frontend` and is built with:
@@ -81,3 +96,63 @@ This file contains CSS custom properties for both light and dark themes, includi
 | `/chat/[id]`         | Existing chat with citation support      |
 | `/settings`          | Profile, theme preference, danger zone   |
 | `/states`            | Dev-only: UI state showcase              |
+
+---
+
+## Backend
+
+The backend lives in `/backend` and provides the RAG API:
+
+- **TypeScript**, **Express**, **Sequelize** (PostgreSQL + pgvector)
+- **Cloudflare R2** for file storage via `@aws-sdk/client-s3`
+- **transformers.js** (`bge-small-en-v1.5`) for local embeddings — no paid API key
+- **Claude** (Anthropic SDK) for generating cited answers
+- **JWT** access tokens + rotating **httpOnly refresh cookies**
+
+### Getting Started (without Docker)
+
+```bash
+cd backend
+npm install
+cp .env.example .env    # fill in your R2 + Anthropic credentials
+npm run dev             # requires a running Postgres with pgvector
+```
+
+### Scripts
+
+| Command         | Description                      |
+| --------------- | -------------------------------- |
+| `npm run dev`   | Start with hot reload (tsx)      |
+| `npm run build` | Compile TypeScript to dist/      |
+| `npm start`     | Run compiled JS (production)     |
+
+### API
+
+| Method | Route                      | Actions                            |
+| ------ | -------------------------- | ---------------------------------- |
+| POST   | `/api/auth/:action`        | signup, login, refresh, logout     |
+| GET    | `/api/:resource`           | me, documents, conversations       |
+| POST   | `/api/documents/:action`   | upload (multipart), delete         |
+| POST   | `/api/chat/:action`        | create, history, message (streams) |
+
+### Database
+
+Three schemas (`auth`, `documents`, `chat`) bootstrapped on startup via Sequelize.
+pgvector extension is auto-enabled. All models use `underscored: true`, UUID primary keys,
+and timestamptz columns. Soft-deleted documents are purged after 30 days.
+
+### Folder Structure
+
+```
+backend/src/
+  config/          # env validation, Sequelize instance + bootstrap
+  models/
+    auth/          # User, RefreshToken
+    documents/     # Document, DocumentVersion, DocumentChunk
+    chat/          # Conversation, Message, MessageCitation
+  middleware/      # authenticate, error-handler, rate-limit, validate
+  routes/          # auth, resource, documents, chat
+  services/        # auth, storage (R2), ingestion, embedding, retrieval, chat, purge
+  utils/           # error classes
+  server.ts        # Express app entry point
+```
