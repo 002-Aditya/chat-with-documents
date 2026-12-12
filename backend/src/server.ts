@@ -1,6 +1,8 @@
 import express from "express";
+import type { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 import { env } from "./config/env.js";
 import { bootstrapDatabase } from "./config/database.js";
 import { setupVectorColumn } from "./models/index.js";
@@ -13,6 +15,25 @@ import { startPurgeScheduler } from "./services/purge.js";
 
 const app = express();
 
+// Security headers
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        connectSrc: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    xFrameOptions: { action: "deny" },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    hsts: env.NODE_ENV === "production" ? { maxAge: 63072000, includeSubDomains: true } : false,
+  })
+);
+
 app.use(
   cors({
     origin: env.FRONTEND_URL,
@@ -21,6 +42,17 @@ app.use(
 );
 app.use(express.json());
 app.use(cookieParser());
+
+// Catch body-parser SyntaxError (malformed JSON) → 400
+app.use((err: Error & { type?: string }, _req: Request, res: Response, next: NextFunction) => {
+  if (err instanceof SyntaxError && "body" in err && (err as any).type === "entity.parse.failed") {
+    res.status(400).json({
+      error: { message: "Malformed JSON body", code: "INVALID_JSON" },
+    });
+    return;
+  }
+  next(err);
+});
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
