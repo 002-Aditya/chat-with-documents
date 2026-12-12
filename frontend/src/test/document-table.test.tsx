@@ -169,6 +169,10 @@ describe("DocumentTable actions and modals", () => {
       />
     );
 
+    expect(
+      screen.queryByRole("columnheader", { name: "Status" })
+    ).not.toBeInTheDocument();
+
     const mobileMenuTrigger = screen.getByLabelText("Document actions");
     fireEvent.click(mobileMenuTrigger);
 
