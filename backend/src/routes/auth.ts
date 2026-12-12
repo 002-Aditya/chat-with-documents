@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { z } from "zod";
-import { authRateLimit } from "../middleware/rate-limit.js";
+import { authRateLimit, refreshRateLimit } from "../middleware/rate-limit.js";
 import * as authService from "../services/auth.js";
 import { BadRequestError } from "../utils/errors.js";
 
@@ -39,7 +39,20 @@ function clearRefreshCookie(res: Response) {
   });
 }
 
-router.post("/:action", authRateLimit, async (req: Request, res: Response, next: NextFunction) => {
+// Apply the strict login limiter only to login/signup; refresh gets its own generous limiter.
+function perActionRateLimit(req: Request, res: Response, next: NextFunction) {
+  const action = req.params.action;
+  if (action === "refresh") {
+    return refreshRateLimit(req, res, next);
+  }
+  if (action === "login" || action === "signup") {
+    return authRateLimit(req, res, next);
+  }
+  // logout and unknown actions — no rate limit needed
+  next();
+}
+
+router.post("/:action", perActionRateLimit, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userAgent = req.headers["user-agent"];
 

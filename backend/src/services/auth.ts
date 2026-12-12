@@ -116,6 +116,12 @@ export async function refresh(rawToken: string, userAgent?: string): Promise<Aut
     }
 
     // Outside grace window — real reuse, revoke the whole chain
+    console.warn(
+      `[auth] Refresh token reuse detected for user ${existing.user_id}. ` +
+      `Token was revoked ${existing.revoked_at.toISOString()}, ` +
+      `age ${Math.round((Date.now() - existing.revoked_at.getTime()) / 1000)}s (grace ${ROTATION_GRACE_MS / 1000}s). ` +
+      `UA: ${userAgent ?? "unknown"}`
+    );
     await RefreshToken.update(
       { revoked_at: new Date() },
       { where: { user_id: existing.user_id, revoked_at: null } }
