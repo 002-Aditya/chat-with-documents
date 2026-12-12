@@ -1,5 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { authenticate } from "../middleware/authenticate.js";
+import { Op } from "sequelize";
+import { sequelize } from "../config/database.js";
 import { User, Document, DocumentVersion, Conversation } from "../models/index.js";
 import { BadRequestError, NotFoundError } from "../utils/errors.js";
 
@@ -45,7 +47,13 @@ router.get("/:resource", authenticate, async (req: Request, res: Response, next:
       }
       case "conversations": {
         const convos = await Conversation.findAll({
-          where: { user_id: userId },
+          where: {
+            user_id: userId,
+            // Only return conversations that have at least one message
+            [Op.and]: sequelize.literal(
+              `EXISTS (SELECT 1 FROM chat.messages m WHERE m.conversation_id = "Conversation".conversation_id)`
+            ),
+          },
           order: [["updated_at", "DESC"]],
           attributes: ["conversation_id", "title", "created_at", "updated_at"],
         });

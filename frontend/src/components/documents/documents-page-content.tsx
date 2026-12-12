@@ -21,6 +21,17 @@ export function DocumentsPageContent() {
   } = useQuery({
     queryKey: ["documents"],
     queryFn: getDocuments,
+    // Poll every 3 seconds while any document is still processing
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (!data) return false;
+      const hasProcessing = data.some(
+        (d) =>
+          d.activeVersion?.processingStatus === "pending" ||
+          d.activeVersion?.processingStatus === "processing"
+      );
+      return hasProcessing ? 3000 : false;
+    },
   });
 
   const filteredDocs = search

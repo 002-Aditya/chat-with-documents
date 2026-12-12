@@ -35,7 +35,11 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              // Next.js requires 'unsafe-inline' for scripts in dev; production
+              // builds could use nonce-based CSP via middleware, but that's a
+              // larger change. 'unsafe-eval' is removed entirely.
+              `script-src 'self'${isProd ? "" : " 'unsafe-inline' 'unsafe-eval'"}`,
+              // Inline styles are needed for Next.js and HeroUI runtime styles
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob:",
               "connect-src 'self'",
