@@ -9,7 +9,6 @@ import {
   Dropdown,
   Modal,
   Skeleton,
-  useOverlayState,
 } from "@heroui/react";
 import {
   MoreVertical,
@@ -41,8 +40,8 @@ interface Props {
 export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const { success, error } = useToast();
-  const deleteModal = useOverlayState();
 
   async function handleDelete() {
     if (!deleteId) return;
@@ -56,7 +55,7 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
     } finally {
       setDeleting(false);
       setDeleteId(null);
-      deleteModal.close();
+      setModalOpen(false);
     }
   }
 
@@ -127,7 +126,7 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                             onAction={(key) => {
                               if (key === "delete") {
                                 setDeleteId(doc.id);
-                                deleteModal.open();
+                                setModalOpen(true);
                               }
                             }}
                           >
@@ -203,7 +202,7 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
                       }
                       if (key === "delete") {
                         setDeleteId(doc.id);
-                        deleteModal.open();
+                        setModalOpen(true);
                       }
                     }}
                   >
@@ -228,36 +227,48 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
       </div>
 
       {/* Delete confirmation modal */}
-      <Modal state={deleteModal}>
-        <Modal.Backdrop />
-        <Modal.Container>
-          <Modal.Dialog>
-            <Modal.Header>
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={20} className="text-[var(--app-danger)]" />
-                <Modal.Heading>Delete document</Modal.Heading>
-              </div>
-            </Modal.Header>
-            <Modal.Body>
-              <p>
-                This action is <strong>permanent</strong> and cannot be undone. All
-                versions of this document and its chat citations will be lost.
-              </p>
-            </Modal.Body>
-            <Modal.Footer>
-              <Button variant="ghost" onPress={() => deleteModal.close()}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onPress={handleDelete}
-                isDisabled={deleting}
-              >
-                {deleting ? "Deleting..." : "Delete permanently"}
-              </Button>
-            </Modal.Footer>
-          </Modal.Dialog>
-        </Modal.Container>
+      <Modal
+        isOpen={modalOpen}
+        onOpenChange={(open) => {
+          if (deleting) return;
+          setModalOpen(open);
+          if (!open) setDeleteId(null);
+        }}
+      >
+        <Modal.Backdrop isDismissable={!deleting}>
+          <Modal.Container>
+            <Modal.Dialog>
+              <Modal.Header>
+                <div className="flex items-center gap-2">
+                  <AlertTriangle size={20} className="text-[var(--app-danger)]" />
+                  <Modal.Heading>Delete document</Modal.Heading>
+                </div>
+              </Modal.Header>
+              <Modal.Body>
+                <p>
+                  This action is <strong>permanent</strong> and cannot be undone. All
+                  versions of this document and its chat citations will be lost.
+                </p>
+              </Modal.Body>
+              <Modal.Footer>
+                <Button
+                  variant="ghost"
+                  onPress={() => setModalOpen(false)}
+                  isDisabled={deleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="danger"
+                  onPress={handleDelete}
+                  isDisabled={deleting}
+                >
+                  {deleting ? "Deleting..." : "Delete permanently"}
+                </Button>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
       </Modal>
     </>
   );
