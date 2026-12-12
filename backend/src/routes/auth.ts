@@ -2,6 +2,8 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { z } from "zod";
 import { authRateLimit, refreshRateLimit } from "../middleware/rate-limit.js";
 import * as authService from "../services/auth.js";
+import { generateOtp, verifyOtp } from "../services/otp.js";
+import { sendOtpEmail } from "../services/mail.js";
 import { BadRequestError } from "../utils/errors.js";
 
 const router = Router();
@@ -15,6 +17,16 @@ const signupSchema = z.object({
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+});
+
+const sendOtpSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetPasswordSchema = z.object({
+  email: z.string().email(),
+  otp: z.string().length(6),
+  newPassword: z.string().min(8).max(128),
 });
 
 const REFRESH_COOKIE = "refresh_token";
@@ -45,7 +57,7 @@ function perActionRateLimit(req: Request, res: Response, next: NextFunction) {
   if (action === "refresh") {
     return refreshRateLimit(req, res, next);
   }
-  if (action === "login" || action === "signup") {
+  if (action === "login" || action === "signup" || action === "send-otp" || action === "reset-password") {
     return authRateLimit(req, res, next);
   }
   // logout and unknown actions — no rate limit needed
@@ -87,6 +99,23 @@ router.post("/:action", perActionRateLimit, async (req: Request, res: Response, 
         if (rawToken) await authService.logout(rawToken);
         clearRefreshCookie(res);
         res.json({ message: "Logged out" });
+        return;
+      }
+      case "send-otp": {
+        const body = sendOtpSchema.parse(req.body);
+        const { otp, expirySeconds } = generateOtp(body.email);
+        await sendOtpEmail(body.email, otp, expirySeconds);
+        res.json({ message: "OTP sent", expirySeconds });
+        return;
+      }
+      case "reset-password": {
+        const body = resetPasswordSchema.parse(req.body);
+        if (!verifyOtp(body.email, body.otp)) {
+          throw new BadRequestError("Invalid or expired verification code");
+        }
+        await authService.resetPassword(body.email, body.newPassword);
+        clearRefreshCookie(res);
+        res.json({ message: "Password reset successfully" });
         return;
       }
       default:
