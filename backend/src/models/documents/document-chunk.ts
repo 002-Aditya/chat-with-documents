@@ -15,7 +15,7 @@ export class DocumentChunk extends Model<InferAttributes<DocumentChunk>, InferCr
   declare content: string;
   declare content_type: ContentType;
   declare token_count: number;
-  declare embedding: CreationOptional<number[] | null>;
+  // embedding is managed via raw SQL (pgvector column) — not in the Sequelize model
   declare created_at: CreationOptional<Date>;
 }
 
@@ -56,13 +56,8 @@ DocumentChunk.init(
       type: DataTypes.INTEGER,
       allowNull: false,
     },
-    // pgvector column — Sequelize doesn't have native vector type,
-    // so we use a raw query in the afterSync hook to add the column
-    // and indexes. The column is managed via raw SQL.
-    embedding: {
-      type: DataTypes.ARRAY(DataTypes.FLOAT),
-      allowNull: true,
-    },
+    // embedding column is added via raw SQL in setupVectorColumn() — not here,
+    // because Sequelize has no native pgvector type and alter sync would break it.
     created_at: DataTypes.DATE,
   },
   {
