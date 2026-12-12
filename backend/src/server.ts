@@ -12,7 +12,7 @@ import resourceRoutes from "./routes/resource.js";
 import documentRoutes from "./routes/documents.js";
 import chatRoutes from "./routes/chat.js";
 import { startPurgeScheduler } from "./services/purge.js";
-import { preloadEmbeddingModel } from "./services/embedding.js";
+import { preloadEmbeddingModel, repairMissingEmbeddings } from "./services/embedding.js";
 
 const app = express();
 
@@ -72,6 +72,11 @@ async function start() {
 
   startPurgeScheduler();
   preloadEmbeddingModel();
+
+  // After model loads, repair any chunks that lost their embeddings
+  repairMissingEmbeddings().catch((err) =>
+    console.error("Embedding repair failed:", err)
+  );
 
   app.listen(env.PORT, () => {
     console.log(`Server running on port ${env.PORT}`);

@@ -277,6 +277,20 @@ async function ingestVersion(
       );
     }
 
+    // Verify all chunks actually have embeddings before marking ready
+    const [verified] = (await sequelize.query(
+      `SELECT COUNT(*) AS total, COUNT(embedding) AS with_emb
+       FROM documents.document_chunks WHERE document_version_id = $1`,
+      { bind: [versionId] }
+    )) as [Array<{ total: string; with_emb: string }>, unknown];
+
+    const { total, with_emb } = verified[0];
+    if (total !== with_emb) {
+      throw new Error(
+        `Embedding verification failed: ${with_emb}/${total} chunks have embeddings`
+      );
+    }
+
     // Update version status
     const pageCount = Math.max(...pages.map((p) => p.pageNumber));
     await DocumentVersion.update(
