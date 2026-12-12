@@ -76,7 +76,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
     accept: {
       "application/pdf": [".pdf"],
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-      "text/plain": [".txt"],
+      "text/markdown": [".md"],
     },
     maxSize: MAX_FILE_SIZE,
     disabled: isUploading,

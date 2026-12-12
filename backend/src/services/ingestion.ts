@@ -10,7 +10,6 @@ import { BadRequestError } from "../utils/errors.js";
 
 const ALLOWED_MIME_TYPES = [
   "application/pdf",
-  "text/plain",
   "text/markdown",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
