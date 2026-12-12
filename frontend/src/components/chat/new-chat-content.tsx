@@ -8,6 +8,7 @@ import { createConversation } from "@/lib/api";
 import { setPendingMessage } from "@/lib/pending-message";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatCategorySelector } from "@/components/chat/chat-category-selector";
+import { useToast } from "@/hooks/use-toast";
 
 const SUGGESTED_PROMPTS = [
   {
@@ -23,6 +24,7 @@ const SUGGESTED_PROMPTS = [
 export function NewChatContent() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { error: toastError } = useToast();
   const [inputValue, setInputValue] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [creating, setCreating] = useState(false);
@@ -36,7 +38,10 @@ export function NewChatContent() {
       setPendingMessage(text, selectedCategory || null);
       queryClient.invalidateQueries({ queryKey: ["conversations"] });
       router.push(`/chat/${conversation.id}`);
-    } catch {
+    } catch (err) {
+      toastError(
+        err instanceof Error ? err.message : "Failed to start chat. Please try again."
+      );
       setCreating(false);
     }
   }

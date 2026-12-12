@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { Skeleton } from "@heroui/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getConversationHistory,
   getChatStreamUrl,
-  getAccessToken,
+  authorizedFetch,
   ApiError,
 } from "@/lib/api";
 import { consumePendingMessage } from "@/lib/pending-message";
@@ -18,7 +18,7 @@ import type { ChatMessage } from "@/types";
 import { MessageItem } from "@/components/chat/message-item";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatCategorySelector } from "@/components/chat/chat-category-selector";
-import { MessageSquare } from "lucide-react";
+import { AlertCircle, MessageSquare, RotateCcw } from "lucide-react";
 
 function getMessageText(
   msg: { parts: Array<{ type: string; text?: string }> }
@@ -37,6 +37,7 @@ function getMessageText(
 export function ChatDetailContent() {
   const params = useParams();
   const chatId = params.id as string;
+  const queryClient = useQueryClient();
   const [inputValue, setInputValue] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const selectedCategoryRef = useRef("");
@@ -69,16 +70,20 @@ export function ChatDetailContent() {
     historyError?.message?.includes("not found") ||
     historyError?.message?.includes("Not found");
 
-  const { messages, sendMessage, status, stop, setMessages } = useChat({
+  const {
+    messages,
+    sendMessage,
+    status,
+    stop,
+    setMessages,
+    error: chatError,
+    clearError,
+    regenerate,
+  } = useChat({
     id: chatId,
     transport: new DefaultChatTransport({
       api: getChatStreamUrl(),
-      headers: () => {
-        const token = getAccessToken();
-        return token
-          ? { Authorization: `Bearer ${token}` }
-          : ({} as Record<string, string>);
-      },
+      fetch: authorizedFetch,
       body: () => ({
         conversation_id: chatId,
         ...(selectedCategoryRef.current
@@ -86,7 +91,18 @@ export function ChatDetailContent() {
           : {}),
       }),
     }),
+    onFinish: () => {
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+    },
   });
+
+  const isBusy = status === "submitted" || status === "streaming";
+  const lastStreamingMessage = messages[messages.length - 1];
+  const showThinking =
+    isBusy &&
+    (!lastStreamingMessage ||
+      lastStreamingMessage.role !== "assistant" ||
+      !getMessageText(lastStreamingMessage).trim());
 
   // Reset streaming messages when chatId changes (BUG-08)
   useEffect(() => {
@@ -113,8 +129,10 @@ export function ChatDetailContent() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!inputValue.trim()) return;
-    sendMessage({ text: inputValue });
+    const text = inputValue.trim();
+    if (!text || isBusy) return;
+    clearError();
+    sendMessage({ text });
     setInputValue("");
   }
 
@@ -169,7 +187,7 @@ export function ChatDetailContent() {
       <ChatCategorySelector
         value={selectedCategory}
         onChange={handleCategoryChange}
-        disabled={status === "streaming"}
+        disabled={isBusy}
       />
 
       <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
@@ -178,19 +196,63 @@ export function ChatDetailContent() {
             <MessageItem key={msg.id} message={msg} />
           ))}
 
-          {messages.map((msg) => (
-            <MessageItem
-              key={msg.id}
-              message={{
-                id: msg.id,
-                role: msg.role as "user" | "assistant",
-                content: getMessageText(msg),
-                isRefusal: false,
-                citations: [],
-                createdAt: new Date().toISOString(),
-              }}
-            />
-          ))}
+          {messages.map((msg) => {
+            const content = getMessageText(msg);
+            if (msg.role === "assistant" && !content.trim()) {
+              return null;
+            }
+            return (
+              <MessageItem
+                key={msg.id}
+                message={{
+                  id: msg.id,
+                  role: msg.role as "user" | "assistant",
+                  content,
+                  isRefusal: false,
+                  citations: [],
+                  createdAt: new Date().toISOString(),
+                }}
+              />
+            );
+          })}
+
+          {showThinking && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-3 rounded-2xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] px-4 py-3 text-sm text-[var(--app-secondary)]"
+            >
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[var(--app-primary)]" />
+              <span>Searching your documents and generating an answer…</span>
+            </div>
+          )}
+
+          {chatError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--app-danger)]/40 bg-[var(--app-danger)]/10 px-4 py-3 text-sm text-[var(--app-danger)]"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
+                <span>
+                  {chatError.message || "Failed to generate an answer. Please try again."}
+                </span>
+              </div>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearError();
+                    void regenerate();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--app-danger)]/40 px-3 py-1 text-xs font-medium hover:bg-[var(--app-danger)]/10"
+                >
+                  <RotateCcw size={12} aria-hidden="true" />
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
           <div ref={messagesEndRef} />
         </div>
       </div>
@@ -200,7 +262,7 @@ export function ChatDetailContent() {
         onChange={setInputValue}
         onSubmit={handleSubmit}
         onStop={stop}
-        isLoading={status === "streaming"}
+        isLoading={isBusy}
       />
     </div>
   );

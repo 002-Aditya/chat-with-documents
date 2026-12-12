@@ -1,7 +1,6 @@
 "use client";
 
 import { type FormEvent } from "react";
-import { Tooltip } from "@heroui/react";
 import { Send, Square } from "lucide-react";
 
 interface Props {
@@ -49,33 +48,25 @@ export function ChatComposer({
         />
 
         {isLoading ? (
-          <Tooltip delay={0}>
-            <Tooltip.Trigger>
-              <button
-                type="button"
-                onClick={onStop}
-                aria-label="Stop generating"
-                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-danger)] text-[var(--app-danger-foreground)] transition-opacity duration-120 hover:opacity-90 sm:h-11 sm:w-11"
-              >
-                <Square size={16} aria-hidden="true" />
-              </button>
-            </Tooltip.Trigger>
-            <Tooltip.Content>Stop generating</Tooltip.Content>
-          </Tooltip>
+          <button
+            type="button"
+            onClick={onStop}
+            aria-label="Stop generating"
+            title="Stop generating"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-danger)] text-[var(--app-danger-foreground)] transition-opacity duration-120 hover:opacity-90 sm:h-11 sm:w-11"
+          >
+            <Square size={16} aria-hidden="true" />
+          </button>
         ) : (
-          <Tooltip delay={0}>
-            <Tooltip.Trigger>
-              <button
-                type="submit"
-                disabled={!value.trim() || disabled}
-                aria-label="Send message"
-                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-primary)] text-[var(--app-primary-foreground)] transition-opacity duration-120 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
-              >
-                <Send size={18} aria-hidden="true" />
-              </button>
-            </Tooltip.Trigger>
-            <Tooltip.Content>Send message</Tooltip.Content>
-          </Tooltip>
+          <button
+            type="submit"
+            disabled={!value.trim() || disabled}
+            aria-label="Send message"
+            title="Send message"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--app-primary)] text-[var(--app-primary-foreground)] transition-opacity duration-120 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:h-11 sm:w-11"
+          >
+            <Send size={18} aria-hidden="true" />
+          </button>
         )}
       </form>
     </div>
