@@ -8,7 +8,8 @@ import {
   FileText,
   AlertCircle,
   CheckCircle,
-  // Tag,
+  MessageSquare,
+  Tag,
   // X,
 } from "lucide-react";
 import {
@@ -20,13 +21,36 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import type { UploadProgress } from "@/types";
 import { useToast } from "@/hooks/use-toast";
+import { DocumentFileIcon } from "@/components/documents/document-file-icon";
 // import { CategoryInfoTooltip } from "@/components/documents/category-info-tooltip";
 
 interface Props {
   onUploadComplete: () => void;
+  variant?: "compact" | "empty";
 }
 
-export function UploadDropzone({ onUploadComplete }: Props) {
+const EMPTY_ONBOARDING_STEPS = [
+  {
+    Icon: CloudUpload,
+    title: "1. Upload files",
+    description: "Drop .pdf, .docx, or .md files up to 10 MB each.",
+  },
+  {
+    Icon: Tag,
+    title: "2. Group by category",
+    description: "Organize files so chat retrieval stays fast and focused.",
+  },
+  {
+    Icon: MessageSquare,
+    title: "3. Chat with sources",
+    description: "Ask questions and get answers grounded in your documents.",
+  },
+];
+
+export function UploadDropzone({
+  onUploadComplete,
+  variant = "compact",
+}: Props) {
   const [uploads, setUploads] = useState<UploadProgress[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [category, setCategory] = useState("");
@@ -190,32 +214,116 @@ export function UploadDropzone({ onUploadComplete }: Props) {
       </div>
       */}
 
-      <div
-        {...getRootProps()}
-        className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-6 py-7 text-center transition-colors duration-120 sm:py-8 ${
-          isDragActive
-            ? "border-[var(--app-primary)] bg-[var(--app-surface-container)]/50"
-            : "border-[var(--app-outline)] bg-[var(--app-surface-low)]/70 hover:border-[var(--app-primary)] dark:border-[var(--app-outline-variant)] dark:bg-[var(--app-surface-low)]"
-        } ${isUploading ? "pointer-events-none opacity-60" : ""}`}
-        role="button"
-        aria-label="Drop files here or click to upload"
-      >
-        <input {...getInputProps()} />
-        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--app-surface-container)] text-[var(--app-primary)] dark:text-[var(--app-foreground)]">
-          <CloudUpload size={22} aria-hidden="true" />
-        </span>
-        <div className="flex flex-col gap-1">
-          <p className="font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
-            {isDragActive
-              ? "Drop files here"
-              : "Drag & drop files here, or click to browse"}
-          </p>
-          <p className="text-[13px] text-[var(--app-secondary)]">
-            Accepted formats: {ALLOWED_EXTENSIONS.join(", ")} · Up to 10MB per
-            file
-          </p>
+      {variant === "empty" ? (
+        <div className="flex flex-col gap-4">
+          <div
+            {...getRootProps()}
+            className={`flex w-full cursor-pointer flex-col items-center justify-center gap-5 rounded-2xl border border-dashed px-6 py-12 text-center transition-colors duration-120 sm:py-16 ${
+              isDragActive
+                ? "border-[var(--app-primary)] bg-[var(--app-surface-container)]/50"
+                : "border-[var(--app-outline)] bg-[var(--app-surface-low)] hover:border-[var(--app-primary)]"
+            } ${isUploading ? "pointer-events-none opacity-60" : ""}`}
+            role="button"
+            aria-label="Drop files here or click to upload"
+          >
+            <input {...getInputProps()} />
+            <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] text-[var(--app-primary)] sm:h-16 sm:w-16">
+              <CloudUpload size={28} aria-hidden="true" />
+            </span>
+
+            <div className="flex max-w-md flex-col gap-1.5">
+              <h2 className="font-[family-name:var(--font-heading)] text-lg font-semibold leading-7 text-[var(--app-foreground)] sm:text-xl">
+                {isDragActive
+                  ? "Drop files to start indexing"
+                  : "Your document library is empty"}
+              </h2>
+              <p className="text-sm leading-6 text-[var(--app-secondary)] text-pretty">
+                Drag and drop files here, or browse from your computer to build
+                your searchable knowledge base.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {[
+                { ext: ".pdf", fileName: "doc.pdf", mimeType: "application/pdf" },
+                {
+                  ext: ".docx",
+                  fileName: "doc.docx",
+                  mimeType:
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                },
+                { ext: ".md", fileName: "doc.md", mimeType: "text/markdown" },
+              ].map((item) => (
+                <span
+                  key={item.ext}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-background)] px-2.5 py-1 text-xs font-medium text-[var(--app-secondary)]"
+                >
+                  <DocumentFileIcon
+                    fileName={item.fileName}
+                    mimeType={item.mimeType}
+                  />
+                  <span>{item.ext}</span>
+                </span>
+              ))}
+              <span className="text-xs text-[var(--app-secondary)]">
+                Up to 10MB per file
+              </span>
+            </div>
+
+            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--app-primary)] px-5 py-2.5 text-sm font-medium text-[var(--app-primary-foreground)] transition-opacity hover:opacity-90">
+              Browse files
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {EMPTY_ONBOARDING_STEPS.map(({ Icon, title, description }) => (
+              <div
+                key={title}
+                className="flex flex-col gap-1.5 rounded-xl border border-[var(--app-outline-variant)]/70 bg-[var(--app-surface-low)] p-4"
+              >
+                <div className="flex items-center gap-2 text-sm font-medium text-[var(--app-foreground)]">
+                  <Icon
+                    size={16}
+                    className="shrink-0 text-[var(--app-primary)]"
+                    aria-hidden="true"
+                  />
+                  <span>{title}</span>
+                </div>
+                <p className="text-xs leading-5 text-[var(--app-secondary)]">
+                  {description}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          {...getRootProps()}
+          className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-6 py-7 text-center transition-colors duration-120 sm:py-8 ${
+            isDragActive
+              ? "border-[var(--app-primary)] bg-[var(--app-surface-container)]/50"
+              : "border-[var(--app-outline)] bg-[var(--app-surface-low)]/70 hover:border-[var(--app-primary)] dark:border-[var(--app-outline-variant)] dark:bg-[var(--app-surface-low)]"
+          } ${isUploading ? "pointer-events-none opacity-60" : ""}`}
+          role="button"
+          aria-label="Drop files here or click to upload"
+        >
+          <input {...getInputProps()} />
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--app-surface-container)] text-[var(--app-primary)] dark:text-[var(--app-foreground)]">
+            <CloudUpload size={22} aria-hidden="true" />
+          </span>
+          <div className="flex flex-col gap-1">
+            <p className="font-[family-name:var(--font-heading)] text-[15px] font-medium text-[var(--app-foreground)]">
+              {isDragActive
+                ? "Drop files here"
+                : "Drag & drop files here, or click to browse"}
+            </p>
+            <p className="text-[13px] text-[var(--app-secondary)]">
+              Accepted formats: {ALLOWED_EXTENSIONS.join(", ")} · Up to 10MB per
+              file
+            </p>
+          </div>
+        </div>
+      )}
 
       {uploads.length > 0 && (
         <div className="flex flex-col gap-2">

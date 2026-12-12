@@ -69,6 +69,7 @@ export function DocumentsPageContent() {
   });
 
   const hasFilters = Boolean(search || selectedCategory);
+  const isEmptyLibrary = !loading && !error && docs.length === 0;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8">
@@ -95,83 +96,82 @@ export function DocumentsPageContent() {
         )}
       </div>
 
-      {/* Upload Dropzone */}
-      <UploadDropzone onUploadComplete={() => refetch()} />
+      {isEmptyLibrary ? (
+        <UploadDropzone variant="empty" onUploadComplete={refreshAll} />
+      ) : (
+        <>
+          {/* Upload Dropzone */}
+          <UploadDropzone onUploadComplete={refreshAll} />
 
-      {/* Search & Category Filter Toolbar */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <div className="relative flex w-full items-center sm:w-72">
-          <Search
-            size={17}
-            className="pointer-events-none absolute left-3 text-[var(--app-secondary)]"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search documents..."
-            aria-label="Search documents"
-            className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] py-2 pl-9 pr-3.5 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)]"
-          />
-        </div>
+          {/* Search & Category Filter Toolbar */}
+          {docs.length > 0 && (
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <div className="relative flex w-full items-center sm:w-72">
+                <Search
+                  size={17}
+                  className="pointer-events-none absolute left-3 text-[var(--app-secondary)]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search documents..."
+                  aria-label="Search documents"
+                  className="w-full rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] py-2 pl-9 pr-3.5 text-sm text-[var(--app-foreground)] placeholder:text-[var(--app-secondary)] focus:border-[var(--app-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--app-primary)]"
+                />
+              </div>
 
-        {categories.length > 0 && (
-          <CategorySelect
-            value={selectedCategory}
-            onChange={setSelectedCategory}
-            categories={categories}
-            ariaLabel="Filter by category"
-            className="w-full sm:w-48"
-            triggerClassName="h-[38px] min-h-[38px]"
-          />
-        )}
-      </div>
+              {categories.length > 0 && (
+                <CategorySelect
+                  value={selectedCategory}
+                  onChange={setSelectedCategory}
+                  categories={categories}
+                  ariaLabel="Filter by category"
+                  className="w-full sm:w-48"
+                  triggerClassName="h-[38px] min-h-[38px]"
+                />
+              )}
+            </div>
+          )}
 
-      {/* Corpus Table / Empty / Error */}
-      <div>
-        {error ? (
-          <ErrorState
-            message={
-              error instanceof Error
-                ? error.message
-                : "Failed to load documents"
-            }
-            onRetry={() => refetch()}
-          />
-        ) : !loading && filteredDocs.length === 0 ? (
-          <EmptyState
-            icon={<FileText size={26} aria-hidden="true" />}
-            title={
-              hasFilters
-                ? "No matching documents"
-                : "Your document library is empty"
-            }
-            description={
-              hasFilters
-                ? "Try adjusting your search query or category filter."
-                : "Drag and drop files above to build your searchable knowledge base."
-            }
-            badges={hasFilters ? undefined : [".pdf", ".docx", ".md"]}
-            actionLabel={hasFilters ? "Clear filters" : undefined}
-            onAction={
-              hasFilters
-                ? () => {
-                    setSearch("");
-                    setSelectedCategory("");
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <DocumentTable
-            documents={filteredDocs}
-            isLoading={loading}
-            availableCategories={categories}
-            onRefresh={refreshAll}
-          />
-        )}
-      </div>
+          {/* Corpus Table / Empty Filter / Error */}
+          <div>
+            {error ? (
+              <ErrorState
+                message={
+                  error instanceof Error
+                    ? error.message
+                    : "Failed to load documents"
+                }
+                onRetry={() => refetch()}
+              />
+            ) : !loading && filteredDocs.length === 0 ? (
+              <EmptyState
+                icon={<FileText size={26} aria-hidden="true" />}
+                title="No matching documents"
+                description="Try adjusting your search query or category filter."
+                actionLabel={hasFilters ? "Clear filters" : undefined}
+                onAction={
+                  hasFilters
+                    ? () => {
+                        setSearch("");
+                        setSelectedCategory("");
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <DocumentTable
+                documents={filteredDocs}
+                isLoading={loading}
+                availableCategories={categories}
+                onRefresh={refreshAll}
+              />
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
