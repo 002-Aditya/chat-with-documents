@@ -1,13 +1,14 @@
 import { Op } from "sequelize";
 import { sequelize } from "../config/database.js";
-import { Document, DocumentVersion, DocumentChunk } from "../models/index.js";
+import { Document } from "../models/index.js";
+import { hardDeleteDocument } from "./document-delete.js";
 import { deleteObject } from "./storage.js";
 
 const PURGE_AFTER_DAYS = 30;
 
 /**
  * Hard-deletes soft-deleted documents older than PURGE_AFTER_DAYS.
- * Removes their versions, chunks, embeddings, and R2 objects.
+ * Removes their citations, chunks, versions, and R2 objects.
  * Note: The main delete route already does immediate hard deletion,
  * so this is a safety net for any orphaned soft-deleted records.
  */
@@ -28,29 +29,7 @@ export async function purgeDeletedDocuments(): Promise<number> {
   for (const doc of docs) {
     const transaction = await sequelize.transaction();
     try {
-      const versions = await DocumentVersion.findAll({
-        where: { document_id: doc.document_id },
-        transaction,
-      });
-
-      const storageKeys = versions
-        .map((v) => v.storage_key)
-        .filter((k): k is string => !!k);
-
-      for (const version of versions) {
-        await DocumentChunk.destroy({
-          where: { document_version_id: version.document_version_id },
-          transaction,
-        });
-      }
-
-      await DocumentVersion.destroy({
-        where: { document_id: doc.document_id },
-        transaction,
-      });
-
-      await doc.destroy({ force: true, transaction });
-
+      const storageKeys = await hardDeleteDocument(doc, transaction);
       await transaction.commit();
 
       // Delete R2 objects (best effort)

@@ -3,7 +3,8 @@ import multer from "multer";
 import { z } from "zod";
 import { authenticate } from "../middleware/authenticate.js";
 import { processUpload } from "../services/ingestion.js";
-import { Document, DocumentVersion, DocumentChunk } from "../models/index.js";
+import { Document } from "../models/index.js";
+import { hardDeleteDocument } from "../services/document-delete.js";
 import { deleteObject } from "../services/storage.js";
 import { sequelize } from "../config/database.js";
 import { BadRequestError, NotFoundError } from "../utils/errors.js";
@@ -63,28 +64,10 @@ router.post(
           });
           if (!doc) throw new NotFoundError("Document not found");
 
-          // Collect storage keys before deleting DB records
-          const versions = await DocumentVersion.findAll({
-            where: { document_id: doc.document_id },
-          });
-          const storageKeys = versions
-            .map((v) => v.storage_key)
-            .filter((k): k is string => !!k);
-
-          // Hard delete: chunks → versions → document
           const transaction = await sequelize.transaction();
+          let storageKeys: string[];
           try {
-            for (const version of versions) {
-              await DocumentChunk.destroy({
-                where: { document_version_id: version.document_version_id },
-                transaction,
-              });
-            }
-            await DocumentVersion.destroy({
-              where: { document_id: doc.document_id },
-              transaction,
-            });
-            await doc.destroy({ force: true, transaction });
+            storageKeys = await hardDeleteDocument(doc, transaction);
             await transaction.commit();
           } catch (err) {
             await transaction.rollback();
