@@ -13,7 +13,8 @@ export interface RetrievedChunk {
 
 const TOP_K = 8;
 const MIN_SIMILARITY = 0.2;
-const BROAD_PER_DOC = 3;
+const BROAD_PER_DOC = 2;
+const BROAD_MAX_TOTAL = 15;
 
 export async function searchChunks(
   userId: string,
@@ -112,5 +113,5 @@ async function searchBroad(
     { bind }
   )) as [RetrievedChunk[], unknown];
 
-  return results.filter((r) => r.similarity >= MIN_SIMILARITY);
+  return results.filter((r) => r.similarity >= MIN_SIMILARITY).slice(0, BROAD_MAX_TOTAL);
 }
