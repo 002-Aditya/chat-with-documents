@@ -381,6 +381,22 @@ export async function deleteDocument(documentId: string): Promise<void> {
   });
 }
 
+export async function updateDocumentCategory(
+  documentId: string,
+  category: string | null
+): Promise<{ documentId: string; category: string | null }> {
+  const data = await apiJson<{
+    document: { document_id: string; category: string | null };
+  }>("/api/documents/category", {
+    method: "POST",
+    body: JSON.stringify({ document_id: documentId, category }),
+  });
+  return {
+    documentId: data.document.document_id,
+    category: data.document.category,
+  };
+}
+
 // ── Chat API ─────────────────────────────────────────────────
 export async function getConversations(): Promise<Conversation[]> {
   const data = await apiJson<any>("/api/conversations");
