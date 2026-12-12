@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const LLM_PROVIDERS = ["openai", "gemini", "groq", "openrouter", "ollama", "anthropic"] as const;
+
 const envSchema = z.object({
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z
@@ -22,7 +24,10 @@ const envSchema = z.object({
   R2_SECRET_ACCESS_KEY: z.string().default(""),
   R2_BUCKET_NAME: z.string().default("chat-documents"),
 
-  ANTHROPIC_API_KEY: z.string().default(""),
+  LLM_PROVIDER: z.enum(LLM_PROVIDERS),
+  LLM_API_KEY: z.string().min(1, "LLM_API_KEY is required"),
+  LLM_MODEL: z.string().min(1, "LLM_MODEL is required"),
+  LLM_BASE_URL: z.string().url().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -33,4 +38,5 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+export type LlmProvider = (typeof LLM_PROVIDERS)[number];
 export const env = parsed.data;
