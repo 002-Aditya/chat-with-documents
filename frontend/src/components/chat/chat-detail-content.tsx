@@ -7,7 +7,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { Skeleton } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
-import { getConversationHistory, getChatStreamUrl, getAccessToken } from "@/lib/api";
+import { getConversationHistory, getChatStreamUrl, getAccessToken, ApiError } from "@/lib/api";
 import { consumePendingMessage } from "@/lib/pending-message";
 import type { ChatMessage, MessageCitation } from "@/types";
 import { MessageItem } from "@/components/chat/message-item";
@@ -41,10 +41,18 @@ export function ChatDetailContent() {
   } = useQuery({
     queryKey: ["conversation-history", chatId],
     queryFn: () => getConversationHistory(chatId),
+    // Don't retry on 404 — show not-found immediately
+    retry: (failureCount, error) => {
+      if (error instanceof ApiError && error.status === 404) return false;
+      return failureCount < 2;
+    },
   });
 
   const history: ChatMessage[] = historyData?.messages ?? [];
-  const notFound = historyError?.message?.includes("not found") || historyError?.message?.includes("Not found");
+  const notFound =
+    (historyError instanceof ApiError && historyError.status === 404) ||
+    historyError?.message?.includes("not found") ||
+    historyError?.message?.includes("Not found");
 
   const { messages, sendMessage, status, stop, setMessages } = useChat({
     id: chatId,
