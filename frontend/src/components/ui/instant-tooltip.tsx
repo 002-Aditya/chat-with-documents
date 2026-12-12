@@ -31,9 +31,17 @@ export function InstantTooltip({
   align = "center",
   wrapperClassName = "",
 }: Props) {
+  // Avoid adding `relative` when the caller positions the wrapper out-of-flow (e.g. `absolute`),
+  // since Tailwind CSS v4 utility order can make `relative` override `absolute`.
+  const hasExplicitPosition = /\b(absolute|fixed|sticky)\b/.test(
+    wrapperClassName
+  );
+
   return (
     <span
-      className={`group/tip relative inline-flex items-center ${wrapperClassName}`}
+      className={`group/tip ${
+        hasExplicitPosition ? "" : "relative"
+      } inline-flex items-center ${wrapperClassName}`}
     >
       {children}
       <span

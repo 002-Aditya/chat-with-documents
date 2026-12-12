@@ -46,6 +46,9 @@ describe("MessageItem copy button", () => {
 
     const copyBtn = screen.getByRole("button", { name: /copy answer/i });
     expect(copyBtn.textContent).toBe("");
+    const tooltipWrapper = copyBtn.closest(".group\\/tip");
+    expect(tooltipWrapper).toHaveClass("absolute", "right-3", "top-3");
+    expect(tooltipWrapper).not.toHaveClass("relative");
     fireEvent.click(copyBtn);
 
     await waitFor(() => {
