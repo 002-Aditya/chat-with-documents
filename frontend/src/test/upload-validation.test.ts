@@ -6,18 +6,18 @@ describe("Upload validation constants", () => {
     expect(MAX_FILE_SIZE).toBe(50 * 1024 * 1024);
   });
 
-  it("allows PDF, DOCX and TXT types", () => {
+  it("allows PDF, DOCX and Markdown types", () => {
     expect(ALLOWED_FILE_TYPES).toContain("application/pdf");
-    expect(ALLOWED_FILE_TYPES).toContain("text/plain");
+    expect(ALLOWED_FILE_TYPES).toContain("text/markdown");
     expect(ALLOWED_FILE_TYPES).toContain(
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     );
     expect(ALLOWED_FILE_TYPES).toHaveLength(3);
   });
 
-  it("allows .pdf, .docx and .txt extensions", () => {
+  it("allows .pdf, .docx and .md extensions", () => {
     expect(ALLOWED_EXTENSIONS).toContain(".pdf");
     expect(ALLOWED_EXTENSIONS).toContain(".docx");
-    expect(ALLOWED_EXTENSIONS).toContain(".txt");
+    expect(ALLOWED_EXTENSIONS).toContain(".md");
   });
 });
