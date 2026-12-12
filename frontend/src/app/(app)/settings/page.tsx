@@ -51,11 +51,11 @@ export default function SettingsPage() {
           aria-label="Select theme"
         >
           <Label>Theme</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
+          <Select.Trigger className="h-9 min-h-9 w-full items-center justify-between rounded-[10px] border border-[var(--app-outline-variant)] bg-[var(--app-background)] px-3.5 pe-9 text-sm text-[var(--app-foreground)] shadow-none transition-colors hover:border-[var(--app-primary)]">
+            <Select.Value className="text-sm text-[var(--app-foreground)]" />
+            <Select.Indicator className="end-3 text-[var(--app-secondary)]" />
           </Select.Trigger>
-          <Select.Popover>
+          <Select.Popover className="rounded-xl border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] p-1 shadow-lg">
             <ListBox>
               <ListBoxItem id="light" textValue="Light">
                 <div className="flex items-center gap-2">
