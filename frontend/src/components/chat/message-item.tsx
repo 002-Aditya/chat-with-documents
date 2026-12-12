@@ -1,13 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, Copy } from "lucide-react";
+import { AlertCircle, Check, Copy, RotateCcw } from "lucide-react";
 import type { ChatMessage } from "@/types";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 
 interface Props {
   message: ChatMessage;
+  onRetry?: () => void;
+  retryDisabled?: boolean;
+}
+
+const ERROR_MESSAGE_SNIPPETS = [
+  "i encountered an error while generating a response",
+  "i couldn't generate a response",
+];
+
+function isErrorResponse(content: string): boolean {
+  const lower = content.toLowerCase();
+  return ERROR_MESSAGE_SNIPPETS.some((snippet) => lower.includes(snippet));
 }
 
 function getInitials(name?: string): string {
@@ -121,10 +133,12 @@ function renderContent(content: string, isUser: boolean) {
   );
 }
 
-export function MessageItem({ message }: Props) {
+export function MessageItem({ message, onRetry, retryDisabled = false }: Props) {
   const { user } = useAuth();
   const isUser = message.role === "user";
   const copyText = formatCopyText(message.content);
+  const isError = !isUser && isErrorResponse(message.content);
+  const isRefusal = !isUser && !isError && message.isRefusal;
 
   if (isUser) {
     return (
@@ -139,28 +153,35 @@ export function MessageItem({ message }: Props) {
     );
   }
 
+  const articleStyle = isError
+    ? "border-[var(--app-danger)]/40 bg-[var(--app-danger)]/10 text-[var(--app-danger)]"
+    : isRefusal
+      ? "border-[var(--app-warning)]/40 bg-[var(--app-warning-container)] text-[var(--app-on-warning-container)]"
+      : "border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-foreground)]";
+
   return (
     <div className="flex items-start gap-2">
       <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-xs font-medium text-[var(--app-primary)] dark:text-[var(--app-foreground)] sm:flex">
         AI
       </div>
 
-      <article
-        className={`relative flex-1 rounded-2xl border p-4 sm:p-6 ${
-          message.isRefusal
-            ? "border-[var(--app-warning)]/40 bg-[var(--app-warning-container)] text-[var(--app-on-warning-container)]"
-            : "border-[var(--app-outline-variant)] bg-[var(--app-surface-low)] text-[var(--app-foreground)]"
-        }`}
-      >
-        {copyText && (
+      <article className={`relative flex-1 rounded-2xl border p-4 sm:p-6 ${articleStyle}`}>
+        {copyText && !isError && (
           <CopyButton
             text={copyText}
             className="absolute right-3 top-3 sm:right-4 sm:top-4"
           />
         )}
 
-        <div className={copyText ? "pr-8" : ""}>
-          {message.isRefusal && (
+        <div className={copyText && !isError ? "pr-8" : ""}>
+          {isError && (
+            <div className="mb-2 flex items-center gap-2 font-medium">
+              <AlertCircle size={16} aria-hidden="true" />
+              <span className="text-sm">Error generating response</span>
+            </div>
+          )}
+
+          {isRefusal && (
             <div className="mb-2 flex items-center gap-2 font-medium">
               <AlertCircle size={16} aria-hidden="true" />
               <span className="text-sm">Not found in your documents</span>
@@ -168,6 +189,20 @@ export function MessageItem({ message }: Props) {
           )}
 
           {renderContent(message.content, false)}
+
+          {isError && onRetry && (
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                disabled={retryDisabled}
+                onClick={onRetry}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[var(--app-danger)]/40 px-3 py-1 text-xs font-medium text-[var(--app-danger)] transition-colors hover:bg-[var(--app-danger)]/10 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                Retry
+              </button>
+            </div>
+          )}
         </div>
       </article>
     </div>
