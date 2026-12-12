@@ -1,34 +1,32 @@
 "use client";
 
-import { useState, useEffect, useRef, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Select, Label, ListBox, ListBoxItem, Skeleton } from "@heroui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { MessageSquare } from "lucide-react";
-import { getDocuments, createConversation, getChatStreamUrl, getAccessToken } from "@/lib/api";
-import type { Document as DocType } from "@/types";
+import { createConversation } from "@/lib/api";
+import { setPendingMessage } from "@/lib/pending-message";
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { EmptyState } from "@/components/states/empty-state";
 
 export function NewChatContent() {
   const router = useRouter();
-  const [documents, setDocuments] = useState<DocType[]>([]);
+  const queryClient = useQueryClient();
   const [inputValue, setInputValue] = useState("");
   const [creating, setCreating] = useState(false);
 
-  useEffect(() => {
-    getDocuments()
-      .then((docs) => setDocuments(docs.filter((d) => d.activeVersion?.processingStatus === "ready")))
-      .catch(() => {});
-  }, []);
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!inputValue.trim() || creating) return;
+    const text = inputValue.trim();
+    if (!text || creating) return;
     setCreating(true);
     try {
-      const conversation = await createConversation(inputValue.trim().slice(0, 100));
-      // Navigate to the conversation page, passing the initial message as a query param
-      router.push(`/chat/${conversation.id}?q=${encodeURIComponent(inputValue.trim())}`);
+      const conversation = await createConversation(text.slice(0, 100));
+      // Store the message in memory — ChatDetailContent will pick it up
+      setPendingMessage(text);
+      // Invalidate the sidebar conversation list so it refetches
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      router.push(`/chat/${conversation.id}`);
     } catch {
       setCreating(false);
     }
