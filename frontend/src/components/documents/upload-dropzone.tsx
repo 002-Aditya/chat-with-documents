@@ -88,6 +88,18 @@ export function UploadDropzone({ onUploadComplete }: Props) {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected: (rejections) => {
+      for (const rejection of rejections) {
+        const tooLarge = rejection.errors.some(
+          (e) => e.code === "file-too-large"
+        );
+        error(
+          tooLarge
+            ? `"${rejection.file.name}" exceeds the 10 MB limit`
+            : `"${rejection.file.name}" is unsupported. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}`
+        );
+      }
+    },
     accept: {
       "application/pdf": [".pdf"],
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
@@ -199,7 +211,7 @@ export function UploadDropzone({ onUploadComplete }: Props) {
               : "Drag & drop files here, or click to browse"}
           </p>
           <p className="text-[13px] text-[var(--app-secondary)]">
-            Accepted formats: {ALLOWED_EXTENSIONS.join(", ")} · Up to 50MB per
+            Accepted formats: {ALLOWED_EXTENSIONS.join(", ")} · Up to 10MB per
             file
           </p>
         </div>

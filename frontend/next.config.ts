@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // Long-running RAG SSE streams (e.g. local Ollama) can exceed Next.js's 30s default
     proxyTimeout: 300_000,
+    // Allow 10 MB files plus multipart boundary overhead before Multer enforces 10 MB
+    proxyClientMaxBodySize: "12mb",
   },
   turbopack: {
     rules: {

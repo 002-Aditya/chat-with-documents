@@ -2,7 +2,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import multer from "multer";
 import { z } from "zod";
 import { authenticate } from "../middleware/authenticate.js";
-import { processUpload } from "../services/ingestion.js";
+import { processUpload, MAX_FILE_SIZE } from "../services/ingestion.js";
 import { Document } from "../models/index.js";
 import { hardDeleteDocument } from "../services/document-delete.js";
 import { deleteObject } from "../services/storage.js";
@@ -10,7 +10,7 @@ import { sequelize } from "../config/database.js";
 import { BadRequestError, NotFoundError } from "../utils/errors.js";
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_SIZE } });
 
 const deleteSchema = z.object({
   document_id: z.string().uuid(),

@@ -456,10 +456,24 @@ export function getChatStreamUrl(): string {
   return "/api/chat/message";
 }
 
-export const MAX_FILE_SIZE = 50 * 1024 * 1024;
+export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const ALLOWED_FILE_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "text/markdown",
 ];
 export const ALLOWED_EXTENSIONS = [".pdf", ".docx", ".md"];
+
+export function validateUploadFile(file: File): string | null {
+  const lower = file.name.toLowerCase();
+  const hasAllowedExtension = ALLOWED_EXTENSIONS.some((ext) =>
+    lower.endsWith(ext)
+  );
+  if (!hasAllowedExtension) {
+    return `"${file.name}" is unsupported. Allowed: ${ALLOWED_EXTENSIONS.join(", ")}`;
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    return `"${file.name}" exceeds the 10 MB limit`;
+  }
+  return null;
+}
