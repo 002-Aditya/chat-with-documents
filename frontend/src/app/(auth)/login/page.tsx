@@ -62,7 +62,7 @@ export default function LoginPage() {
         </Card.Description>
       </Card.Header>
       <Card.Content>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {serverError && (
             <div className="rounded-lg bg-[var(--app-danger)]/10 p-3 text-sm text-[var(--app-danger)]">
               {serverError}

@@ -82,11 +82,37 @@ async function apiFetch(
   return res;
 }
 
+const FRIENDLY_CODES: Record<string, string> = {
+  RATE_LIMITED: "Too many attempts. Please try again later.",
+  UNAUTHORIZED: "Invalid email or password.",
+  CONFLICT: "An account with this email already exists.",
+};
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public code: string | undefined,
+    public status: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function apiJson<T>(url: string, options: RequestInit = {}): Promise<T> {
   const res = await apiFetch(url, options);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.message || `Request failed (${res.status})`);
+    // Backend returns { error: { message, code } }
+    const serverMsg = body?.error?.message ?? body?.message;
+    const code = body?.error?.code as string | undefined;
+    let friendly = code ? FRIENDLY_CODES[code] : undefined;
+    // For rate limiting, include the wait time
+    if (code === "RATE_LIMITED" && body?.error?.retryAfterSeconds) {
+      const mins = Math.ceil(body.error.retryAfterSeconds / 60);
+      friendly = `Too many attempts. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`;
+    }
+    throw new ApiError(friendly ?? serverMsg ?? "Something went wrong", code, res.status);
   }
   return res.json();
 }

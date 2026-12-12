@@ -12,6 +12,19 @@ import React from "react";
 import type { User } from "@/types";
 import { refresh, logout as apiLogout, setAccessToken } from "@/lib/api";
 
+// One-time cleanup of legacy localStorage keys from earlier versions
+const LEGACY_KEYS = ["auth_token", "chat-docs-auth", "user_id"];
+function cleanupLegacyStorage() {
+  try {
+    for (const key of LEGACY_KEYS) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
+  } catch {
+    // SSR or storage blocked — ignore
+  }
+}
+
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
@@ -33,11 +46,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    cleanupLegacyStorage();
+
     refresh()
       .then((result) => {
-        setUser(result?.user ?? null);
+        if (result?.user) {
+          setUser(result.user);
+        } else {
+          // Refresh failed or no cookie — clear everything
+          setAccessToken(null);
+          setUser(null);
+        }
       })
       .catch(() => {
+        setAccessToken(null);
         setUser(null);
       })
       .finally(() => {
@@ -46,7 +68,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await apiLogout();
+    try {
+      await apiLogout();
+    } catch {
+      // Best effort — still clear client state
+    }
     setAccessToken(null);
     setUser(null);
   }, []);
