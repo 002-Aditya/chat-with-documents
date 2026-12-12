@@ -300,3 +300,27 @@ was created before the message was sent.
 **Fix:** Modified the GET `/api/conversations` query in
 `backend/src/routes/resource.ts` to filter out conversations that have
 zero messages using a `WHERE EXISTS (SELECT 1 FROM chat.messages ...)` subquery.
+
+---
+
+## BUG-21: Document delete modal hangs page and never opens (HIGH)
+
+**How I found it:** Clicked Delete in the document actions menu on the
+documents page. No confirmation dialog appeared, the page became
+unresponsive, and no delete request was sent. Inspecting `@heroui/react`'s
+`Modal` implementation showed `<Modal.Backdrop />` was rendered as a
+self-closing sibling before `<Modal.Container>` in
+`frontend/src/components/documents/document-table.tsx`.
+
+**What it means:** `<Modal.Backdrop />` mounted an empty full-screen
+`ModalOverlay` (`fixed inset-0`) while `<Modal.Container>` created a
+second unstyled `ModalOverlay` outside it and marked the rest of
+`document.body`—including the fixed backdrop—as `inert`. Users could not
+see the dialog, dismiss the backdrop, or delete any documents.
+
+**Fix:** Nested `<Modal.Container>` inside `<Modal.Backdrop>` in
+`frontend/src/components/documents/document-table.tsx`, switched modal open
+state to controlled `isOpen`/`onOpenChange` (guarding close while
+`deleting` and clearing `deleteId` on close), and set
+`isDismissable={!deleting}`. Added unit tests in
+`frontend/src/test/document-table.test.tsx`.
