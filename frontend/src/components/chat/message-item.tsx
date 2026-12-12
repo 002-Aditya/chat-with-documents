@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { AlertCircle, Check, Copy, RotateCcw } from "lucide-react";
 import type { ChatMessage } from "@/types";
 import { useAuth } from "@/hooks/use-auth";
@@ -128,29 +130,24 @@ function CopyButton({
   );
 }
 
+function stripCitations(text: string): string {
+  return text.replace(/ ?\[\d+\]/g, "");
+}
+
 function renderContent(content: string, isUser: boolean) {
+  const cleaned = stripCitations(content);
+
+  if (isUser) {
+    return (
+      <div className="text-sm leading-[22px] text-pretty whitespace-pre-wrap">
+        {cleaned}
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={
-        isUser
-          ? "text-sm leading-[22px] text-pretty"
-          : "text-[15px] leading-[24px] text-pretty"
-      }
-    >
-      {content.split(/(\[\d+\])/g).map((part, i) => {
-        // Strip citation markers like [1], [2] from the text
-        if (/^\[\d+\]$/.test(part)) return null;
-        return (
-          <span
-            key={i}
-            dangerouslySetInnerHTML={{
-              __html: part
-                .replace(/\*\*(.*?)\*\*/g, '<strong class="font-medium">$1</strong>')
-                .replace(/\n/g, "<br />"),
-            }}
-          />
-        );
-      })}
+    <div className="prose-chat text-[15px] leading-[24px]">
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{cleaned}</ReactMarkdown>
     </div>
   );
 }
