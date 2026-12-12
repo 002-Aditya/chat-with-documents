@@ -161,25 +161,68 @@ export function DocumentTable({ documents, isLoading, onRefresh }: Props) {
           const v = doc.activeVersion;
           const status = v?.processingStatus ?? "pending";
           return (
-            <Link
+            <div
               key={doc.id}
-              href={`/documents/${doc.id}`}
-              className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4 transition-colors hover:bg-[var(--app-border)]"
+              className="flex items-center gap-3 rounded-xl border border-[var(--app-border)] bg-[var(--app-surface)] p-4"
             >
-              <FileText size={20} className="shrink-0 text-[var(--app-secondary)]" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{doc.title}</p>
-                <div className="mt-1 flex items-center gap-2">
-                  <Chip
-                    size="sm"
-                    color={statusColorMap[status]}
-                    variant="soft"
-                  >
-                    {status.charAt(0).toUpperCase() + status.slice(1)}
-                  </Chip>
+              <Link
+                href={`/documents/${doc.id}`}
+                className="flex min-w-0 flex-1 items-center gap-3"
+              >
+                <FileText size={20} className="shrink-0 text-[var(--app-secondary)]" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{doc.title}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <Chip
+                      size="sm"
+                      color={statusColorMap[status]}
+                      variant="soft"
+                    >
+                      {status.charAt(0).toUpperCase() + status.slice(1)}
+                    </Chip>
+                    {v?.fileName && (
+                      <span className="truncate text-xs text-[var(--app-secondary)]">
+                        {v.fileName}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Link>
+              </Link>
+              <Dropdown>
+                <Dropdown.Trigger aria-label="Document actions">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-[var(--app-border)]">
+                    <MoreVertical size={16} />
+                  </span>
+                </Dropdown.Trigger>
+                <Dropdown.Popover>
+                  <Dropdown.Menu
+                    aria-label="Actions"
+                    onAction={(key) => {
+                      if (key === "open") {
+                        window.location.href = `/documents/${doc.id}`;
+                      }
+                      if (key === "delete") {
+                        setDeleteId(doc.id);
+                        deleteModal.open();
+                      }
+                    }}
+                  >
+                    <Dropdown.Item id="open" textValue="Open">
+                      <div className="flex items-center gap-2">
+                        <Eye size={16} />
+                        Open
+                      </div>
+                    </Dropdown.Item>
+                    <Dropdown.Item id="delete" textValue="Delete">
+                      <div className="flex items-center gap-2 text-[var(--app-danger)]">
+                        <Trash2 size={16} />
+                        Delete
+                      </div>
+                    </Dropdown.Item>
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            </div>
           );
         })}
       </div>
