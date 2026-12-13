@@ -184,7 +184,7 @@ export function ChatComposer({
         )}
       </form>
       <p className="mx-auto mt-2 max-w-2xl text-center text-[11px] leading-4 text-[var(--app-secondary)]">
-        ChatDocs can make mistakes, so double-check important info.
+        PaperTalk can make mistakes, so double-check important info.
       </p>
     </div>
   );

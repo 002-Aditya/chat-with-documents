@@ -16,7 +16,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "ChatDocs - Chat With Your Documents",
+  title: "PaperTalk - Chat With Your Documents",
   description:
     "Upload documents and chat with them using AI. Get answers with citations.",
   icons: {

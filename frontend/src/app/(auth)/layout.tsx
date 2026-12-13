@@ -23,7 +23,7 @@ export default function AuthLayout({
     <div className="grid min-h-screen grid-cols-1 bg-[var(--app-background)] lg:grid-cols-2">
       {/* Left Split Panel: Brand & RAG Preview (Desktop) */}
       <section
-        aria-label={isSignup ? "ChatDocs workspace highlights" : "ChatDocs overview"}
+        aria-label={isSignup ? "PaperTalk workspace highlights" : "PaperTalk overview"}
         className="hidden flex-col justify-between border-r border-[var(--app-outline-variant)] bg-[var(--app-surface-container)] p-8 dark:bg-[var(--app-surface-low)] lg:flex"
       >
         <Link

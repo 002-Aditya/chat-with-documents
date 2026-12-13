@@ -219,7 +219,7 @@ describe("ChatDetailContent", () => {
       expect.stringContaining("10 MB")
     );
     expect(
-      screen.getByText(/chatdocs can make mistakes, so double-check important info\./i)
+      screen.getByText(/papertalk can make mistakes, so double-check important info\./i)
     ).toBeInTheDocument();
   });
 });

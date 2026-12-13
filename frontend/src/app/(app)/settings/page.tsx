@@ -146,7 +146,7 @@ export default function SettingsPage() {
               Appearance
             </h2>
             <p className="text-xs leading-5 text-[var(--app-secondary)]">
-              Choose how ChatDocs looks on this device.
+              Choose how PaperTalk looks on this device.
             </p>
           </div>
 
