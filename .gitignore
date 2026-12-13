@@ -33,3 +33,6 @@ next-env.d.ts
 
 # Testing
 coverage/
+
+# Docs (videos, prompts, deployment notes)
+docs/
