@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import {
   FileText,
   CheckCircle,
   Upload,
   FileSearch,
 } from "lucide-react";
+import { Spinner } from "@heroui/react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function AuthLayout({
   children,
@@ -18,6 +21,24 @@ export default function AuthLayout({
 }) {
   const pathname = usePathname();
   const isSignup = pathname.startsWith("/signup");
+  const { isAuthenticated, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && isAuthenticated) {
+      router.replace("/documents");
+    }
+  }, [loading, isAuthenticated, router]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--app-background)]">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
+
+  if (isAuthenticated) return null;
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-[var(--app-background)] lg:grid-cols-2">
