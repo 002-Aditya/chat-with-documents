@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Paperclip, Send, Square } from "lucide-react";
 import {
@@ -20,6 +20,7 @@ interface Props {
   isLoading: boolean;
   disabled?: boolean;
   selectedCategory?: string;
+  focusKey?: string;
 }
 
 export function ChatComposer({
@@ -30,17 +31,26 @@ export function ChatComposer({
   isLoading,
   disabled,
   selectedCategory,
+  focusKey,
 }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
   const [uploadStatus, setUploadStatus] = useState<UploadProgress | null>(null);
   const isUploading = uploadStatus !== null;
 
+  useEffect(() => {
+    if (!disabled) {
+      inputRef.current?.focus();
+    }
+  }, [focusKey, disabled]);
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!value.trim() || disabled) return;
     onSubmit(e);
+    inputRef.current?.focus();
   }
 
   async function handleFilesSelected(e: ChangeEvent<HTMLInputElement>) {
@@ -145,7 +155,9 @@ export function ChatComposer({
         </InstantTooltip>
 
         <input
+          ref={inputRef}
           type="text"
+          autoFocus
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Ask a question about your documents..."

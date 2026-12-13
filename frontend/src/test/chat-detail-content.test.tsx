@@ -155,6 +155,7 @@ describe("ChatDetailContent", () => {
     renderDetail();
 
     const input = await screen.findByRole("textbox", { name: /chat message/i });
+    expect(input).toHaveFocus();
     fireEvent.change(input, { target: { value: "Summarize pricing" } });
     fireEvent.click(screen.getByRole("button", { name: /send message/i }));
 

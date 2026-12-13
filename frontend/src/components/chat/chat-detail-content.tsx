@@ -288,6 +288,7 @@ export function ChatDetailContent() {
         onStop={stop}
         isLoading={isBusy}
         selectedCategory={selectedCategory}
+        focusKey={chatId}
       />
     </div>
   );
